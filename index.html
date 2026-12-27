@@ -243,6 +243,7 @@
         </button>
       </div>
       <button class="bigbtn" id="startBtn">ノーマルで出撃</button>
+      <div class="keys"><button class="iconbtn" id="titleSoundBtn" aria-label="音のオンオフ" style="width:auto;height:40px;margin:0 auto;padding:0 18px;font-size:13px;font-weight:900;pointer-events:auto">♪ 音 ON</button></div>
       <div class="keys"><span style="white-space:nowrap"><kbd>W A S D</kbd> 移動</span>　<span style="white-space:nowrap"><kbd>SPACE</kbd> ダッシュ</span>　<span style="white-space:nowrap"><kbd>P</kbd> 一時停止</span>　<span style="white-space:nowrap">スマホはドラッグ＋右下ボタン</span></div>
     </div>
   </div>
@@ -364,16 +365,47 @@ function fmtTime(s){s=Math.floor(s);return Math.floor(s/60)+":"+("0"+(s%60)).sli
 /* swap-remove: order does not matter for any entity list */
 function swapRemove(arr,i){var last=arr.length-1;if(i!==last)arr[i]=arr[last];arr.pop();}
 
-/* ---------- audio (synth, throttled) ---------- */
+/* ---------- audio: generated BGM + SFX (Web Audio, no external files) ----------
+   BGMはコード進行（パッド／ベース／アルペジオ／リード／ドラム）を
+   先読みスケジューラで生成する。タイトルは静かに、プレイ中は疾走感を、
+   ボス出現中・ハードコアは短調で緊張感を出す。効果音は場面ごとに
+   音色・高さ・重なり方を変え、同時発音数とレート制限でうるさくならない
+   ように制御する。すべて端末内で生成するためオフラインでも鳴る。 */
 var AC=null,soundOn=true,lastShootSnd=0,activeVoices=0,noiseBuf=null,lastSfx={};
+var masterGain=null,sfxGain=null,bgmGain=null,echoSend=null;
+var gemStreak=0,gemStreakAt=0,shootStep=0;
+function ensureGraph(){
+  if(!AC||masterGain)return;
+  try{
+    var comp=AC.createDynamicsCompressor();
+    comp.threshold.value=-16;comp.knee.value=24;comp.ratio.value=5;
+    comp.attack.value=.003;comp.release.value=.24;
+    comp.connect(AC.destination);
+    masterGain=AC.createGain();masterGain.gain.value=.9;masterGain.connect(comp);
+    sfxGain=AC.createGain();sfxGain.gain.value=.9;sfxGain.connect(masterGain);
+    bgmGain=AC.createGain();bgmGain.gain.value=0;bgmGain.connect(masterGain);
+    /* 軽いエコーで蒼穹の広がりを出す（生成コストは固定で小さい） */
+    var delay=AC.createDelay(1);delay.delayTime.value=.27;
+    var fb=AC.createGain();fb.gain.value=.32;
+    var echoFilter=AC.createBiquadFilter();echoFilter.type="lowpass";echoFilter.frequency.value=2400;
+    var echoReturn=AC.createGain();echoReturn.gain.value=.32;
+    echoSend=AC.createGain();echoSend.gain.value=1;
+    echoSend.connect(delay);delay.connect(echoFilter);
+    echoFilter.connect(fb);fb.connect(delay);
+    echoFilter.connect(echoReturn);echoReturn.connect(masterGain);
+  }catch(e){masterGain=null;}
+}
 function audio(){
-  /* 音声まわりで例外が出てもゲーム本体を止めないよう、ここで握りつぶす */
+  /* 音声まわりで例外が出てもゲーム本体を止めないよう、ここで握りつぶす。
+     最初のタップ／クリック／キー入力で呼ばれ、自動再生制限を解除する */
   try{
     if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    ensureGraph();
     if(AC&&(AC.state==="suspended"||AC.state==="interrupted")){
       var pr=AC.resume();if(pr&&pr.catch)pr.catch(function(){});
     }
-  }catch(e){AC=null;}
+    if(soundOn&&!bgmTimer)syncBgm(); /* 再生中はスケジューラが状態を追う */
+  }catch(e){/* 音が出なくてもゲームは続行する */}
   return AC;
 }
 function sfxReady(name,ms){ /* rate-limit identical effects in a crowd */
@@ -381,49 +413,415 @@ function sfxReady(name,ms){ /* rate-limit identical effects in a crowd */
   if(lastSfx[name]&&n-lastSfx[name]<ms)return false;
   lastSfx[name]=n;return true;
 }
-function tone(f0,f1,dur,type,vol,delay){
-  if(!soundOn||activeVoices>14||!isFinite(f0)||!isFinite(f1))return;
-  var ac=audio();if(!ac)return;
+function midiHz(m){return 440*Math.pow(2,(m-69)/12)}
+function tone(f0,f1,dur,type,vol,delay,opts){
+  opts=opts||{};
+  if(!soundOn||!isFinite(f0)||!isFinite(f1))return;
+  if(activeVoices>(opts.prio?24:14))return;
+  var ac=audio();if(!ac||!sfxGain)return;
   try{
     var t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();
     o.type=type||"sine";o.frequency.setValueAtTime(Math.max(30,f0),t);
     o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
-    g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-    o.connect(g);g.connect(ac.destination);
+    var attack=opts.attack||.005,peak=vol||.12;
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.linearRampToValueAtTime(peak,t+attack);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    var head=o;
+    if(opts.filter){
+      var f=ac.createBiquadFilter();f.type="lowpass";f.frequency.value=opts.filter;
+      o.connect(f);head=f;
+    }
+    head.connect(g);
+    var out=g;
+    if(opts.pan&&ac.createStereoPanner){
+      var p=ac.createStereoPanner();p.pan.value=clamp(opts.pan,-.7,.7);
+      g.connect(p);out=p;
+    }
+    out.connect(sfxGain);
+    if(opts.echo&&echoSend){
+      var send=ac.createGain();send.gain.value=opts.echo;
+      g.connect(send);send.connect(echoSend);
+    }
     activeVoices++;o.onended=function(){activeVoices=Math.max(0,activeVoices-1)};
-    o.start(t);o.stop(t+dur+.02);
+    o.start(t);o.stop(t+dur+.03);
   }catch(e){}
 }
-function noiseBurst(dur,vol,freq){
-  if(!soundOn||activeVoices>14)return;var ac=audio();if(!ac)return;
+function noiseBurst(dur,vol,freq,delay,opts){
+  opts=opts||{};
+  if(!soundOn||activeVoices>(opts.prio?24:14))return;
+  var ac=audio();if(!ac||!sfxGain)return;
   try{
     if(!noiseBuf){ /* one shared noise buffer instead of allocating per burst */
       noiseBuf=ac.createBuffer(1,Math.max(1,Math.floor(ac.sampleRate*.5)),ac.sampleRate);
       var d=noiseBuf.getChannelData(0);
       for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     }
-    var t=ac.currentTime,src=ac.createBufferSource();src.buffer=noiseBuf;
-    src.playbackRate.value=rand(.85,1.15);
-    var f=ac.createBiquadFilter();f.type="lowpass";f.frequency.value=freq||1200;
+    var t=ac.currentTime+(delay||0),src=ac.createBufferSource();src.buffer=noiseBuf;
+    src.loop=true;src.playbackRate.value=rand(.85,1.15);
+    var f=ac.createBiquadFilter();f.type=opts.type||"lowpass";
+    f.frequency.setValueAtTime(Math.max(40,freq||1200),t);
+    if(opts.freq1)f.frequency.exponentialRampToValueAtTime(Math.max(40,opts.freq1),t+dur);
+    if(opts.q)f.Q.value=opts.q;
     var g=ac.createGain();
-    g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-    src.connect(f);f.connect(g);g.connect(ac.destination);
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.linearRampToValueAtTime(vol||.15,t+(opts.attack||.004));
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    src.connect(f);f.connect(g);g.connect(sfxGain);
+    if(opts.echo&&echoSend){
+      var send=ac.createGain();send.gain.value=opts.echo;
+      g.connect(send);send.connect(echoSend);
+    }
     activeVoices++;src.onended=function(){activeVoices=Math.max(0,activeVoices-1)};
+    src.start(t,rand(0,.2));src.stop(t+dur+.03);
+  }catch(e){}
+}
+
+/* ----- BGM composition -----
+   sky:    D - Bm - G - A - D - Bm - Em - A（明るい蒼穹）
+   shadow: Dm - Bb - Gm - A ...（ボス／ハードコアの緊張） */
+var PROG_SKY=[
+  {r:38,c:[62,66,69,74]},{r:35,c:[59,62,66,71]},
+  {r:43,c:[59,62,67,71]},{r:45,c:[57,61,64,69]},
+  {r:38,c:[62,66,69,74]},{r:35,c:[59,62,66,71]},
+  {r:40,c:[59,64,67,71]},{r:45,c:[57,61,64,69]}
+];
+var PROG_SHADOW=[
+  {r:38,c:[62,65,69,74]},{r:46,c:[58,62,65,70]},
+  {r:43,c:[58,62,67,70]},{r:45,c:[57,61,64,68]},
+  {r:38,c:[62,65,69,74]},{r:46,c:[58,62,65,70]},
+  {r:43,c:[58,62,67,70]},{r:45,c:[57,61,64,68]}
+];
+var BGM={
+  title:{bpm:84, gain:.5, drums:0,prog:PROG_SKY,   minor:false},
+  play: {bpm:128,gain:.8, drums:1,prog:PROG_SKY,   minor:false},
+  hard: {bpm:132,gain:.84,drums:1,prog:PROG_SKY,   minor:false},
+  core: {bpm:136,gain:.86,drums:1,prog:PROG_SHADOW,minor:true},
+  boss: {bpm:144,gain:.94,drums:2,prog:PROG_SHADOW,minor:true}
+};
+var ARP_PATTERNS=[
+  [0,-1,2,-1,4,-1,2,-1,5,-1,4,-1,2,-1,3,-1],
+  [4,-1,2,-1,0,-1,2,-1,3,-1,2,-1,5,-1,4,-1],
+  [0,2,-1,4,-1,5,-1,4,2,-1,3,-1,4,-1,2,-1],
+  [5,-1,4,2,-1,3,-1,2,0,-1,2,4,-1,3,-1,2]
+];
+var desiredMood="title",currentMood="title";
+var bgmTimer=null,bgmStep=0,bgmNext=0,bgmVoices=0,bgmSources=[];
+var bgmDuckFactor=1,bgmDuckUntil=0;
+function bgmIntensity(){
+  if(!G||G.state!=="play")return .3;
+  return clamp(.38+G.t/420+G.enemies.length/260+G.combo/240,.35,1);
+}
+function moodForState(){
+  if(!G||G.state==="title")return "title"; /* タイトルでは静かなBGM */
+  if(G.state==="over"||G.state==="clear")return "none";
+  for(var i=0;i<G.enemies.length;i++)
+    if(G.enemies[i].type==="boss"&&!G.enemies[i].dead)return "boss";
+  if(G.cfg.core)return "core";
+  return G.mode==="hard"?"hard":"play";
+}
+function applyBgmGain(){
+  if(!AC||!bgmGain)return;
+  var target=0;
+  if(soundOn&&desiredMood!=="none"&&BGM[desiredMood]){
+    target=BGM[desiredMood].gain;
+    if(G&&G.state==="pause")target*=.32;
+    else if(G&&G.state==="level")target*=.5;
+    if(performance.now()<bgmDuckUntil)target*=bgmDuckFactor;
+  }
+  try{
+    var now=AC.currentTime;
+    bgmGain.gain.cancelScheduledValues(now);
+    bgmGain.gain.setTargetAtTime(target,now,.18);
+  }catch(e){}
+}
+function duckBgm(factor,ms){
+  bgmDuckFactor=factor;bgmDuckUntil=performance.now()+ms;
+  applyBgmGain();
+  setTimeout(applyBgmGain,ms+30);
+}
+function stopBgmSourcesSoon(){
+  var list=bgmSources;bgmSources=[];
+  setTimeout(function(){
+    for(var i=0;i<list.length;i++){try{list[i].stop()}catch(e){}}
+  },450);
+}
+function syncBgm(){
+  desiredMood=moodForState();
+  if(!AC||!bgmGain)return;
+  if(!soundOn||desiredMood==="none"){
+    if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;stopBgmSourcesSoon();}
+    applyBgmGain();
+    return;
+  }
+  if(!bgmTimer){
+    /* 再開時は小節の頭から入り、パッドとコードがきれいに揃うようにする */
+    currentMood=desiredMood;
+    bgmStep=Math.ceil(bgmStep/16)*16;
+    bgmNext=AC.currentTime+.06;
+    bgmTimer=setInterval(bgmTick,90);
+  }
+  applyBgmGain();
+  bgmTick();
+}
+function bgmTick(){
+  if(!AC||!soundOn){if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}return;}
+  desiredMood=moodForState();
+  if(desiredMood==="none"){
+    clearInterval(bgmTimer);bgmTimer=null;stopBgmSourcesSoon();applyBgmGain();return;
+  }
+  applyBgmGain();
+  try{
+    if(bgmNext<AC.currentTime-.05)bgmNext=AC.currentTime+.05; /* 遅れた分は捨てる */
+    var guard=0;
+    while(bgmNext<AC.currentTime+.3&&guard++<32){
+      var dur=scheduleBgmStep(bgmStep,bgmNext);
+      bgmStep++;bgmNext+=dur;
+    }
+  }catch(e){}
+}
+function bgmNote(midi,t,dur,type,vol,filter,attack,echo){
+  if(bgmVoices>42)return;
+  try{
+    var o=AC.createOscillator(),g=AC.createGain();
+    o.type=type;o.frequency.value=midiHz(midi);
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.linearRampToValueAtTime(vol,t+(attack||.01));
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    var head=o;
+    if(filter){
+      var f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=filter;
+      o.connect(f);head=f;
+    }
+    head.connect(g);g.connect(bgmGain);
+    if(echo&&echoSend){
+      var send=AC.createGain();send.gain.value=echo;
+      g.connect(send);send.connect(echoSend);
+    }
+    bgmVoices++;bgmSources.push(o);
+    if(bgmSources.length>260)bgmSources.splice(0,bgmSources.length-260);
+    o.onended=function(){bgmVoices=Math.max(0,bgmVoices-1)};
+    o.start(t);o.stop(t+dur+.03);
+  }catch(e){}
+}
+function bgmNoise(t,dur,vol,type,freq){
+  if(bgmVoices>42)return;
+  try{
+    if(!noiseBuf){
+      noiseBuf=AC.createBuffer(1,Math.max(1,Math.floor(AC.sampleRate*.5)),AC.sampleRate);
+      var d=noiseBuf.getChannelData(0);
+      for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    }
+    var src=AC.createBufferSource();src.buffer=noiseBuf;src.loop=true;
+    var f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;
+    var g=AC.createGain();
+    g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    src.connect(f);f.connect(g);g.connect(bgmGain);
+    bgmVoices++;bgmSources.push(src);
+    src.onended=function(){bgmVoices=Math.max(0,bgmVoices-1)};
     src.start(t,rand(0,.2));src.stop(t+dur+.02);
   }catch(e){}
 }
+function bgmKick(t,vol){
+  if(bgmVoices>42)return;
+  try{
+    var o=AC.createOscillator(),g=AC.createGain();
+    o.type="sine";
+    o.frequency.setValueAtTime(132,t);
+    o.frequency.exponentialRampToValueAtTime(42,t+.15);
+    g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(.0001,t+.17);
+    o.connect(g);g.connect(bgmGain);
+    bgmVoices++;bgmSources.push(o);
+    o.onended=function(){bgmVoices=Math.max(0,bgmVoices-1)};
+    o.start(t);o.stop(t+.2);
+  }catch(e){}
+}
+function scheduleBgmStep(step,t){
+  var s=step%16,bar=Math.floor(step/16);
+  if(s===0&&desiredMood!=="none")currentMood=desiredMood; /* 雰囲気は小節頭で切替 */
+  var cfg=BGM[currentMood]||BGM.play;
+  var stepDur=60/cfg.bpm/4,barDur=stepDur*16;
+  var chord=cfg.prog[bar%cfg.prog.length];
+  var inten=bgmIntensity(),title=currentMood==="title";
+  /* パッド: コード全体をゆっくり膨らませる */
+  if(s===0){
+    for(var i=0;i<chord.c.length;i++)
+      bgmNote(chord.c[i]-12,t,barDur*1.04,"sawtooth",title?.021:.013,760,barDur*.28,0);
+    if(bar%4===0) /* 4小節ごとのきらめき */
+      bgmNote(chord.c[3]+12,t,stepDur*7,"sine",.02,4200,.01,.5);
+  }
+  /* ベース: タイトルは長く、プレイ中はシンコペーションで推進力 */
+  if(title){
+    if(s===0)bgmNote(chord.r+12,t,barDur*.85,"triangle",.075,620,.03,0);
+    if(s===8)bgmNote(chord.r+19,t,barDur*.4,"triangle",.04,620,.03,.15);
+  }else{
+    var bassOff=(s===0||s===3||s===8)?0:(s===6||s===14)?12:(s===11)?7:-1;
+    if(cfg.drums===2&&s%2===0&&bassOff<0)bassOff=0; /* ボスは8分刻みの脈動 */
+    if(currentMood==="core"&&(s===7))bassOff=12;
+    if(bassOff>=0)
+      bgmNote(chord.r+12+bassOff,t,stepDur*1.9,"triangle",.085,560,.008,0);
+  }
+  /* アルペジオ: 小節ごとにパターンを変えて単調さを避ける */
+  var arpIdx=ARP_PATTERNS[bar%ARP_PATTERNS.length][s];
+  if(arpIdx>=0&&(!title||s%2===0)){
+    var arpMidi=chord.c[arpIdx%4]+12*Math.floor(arpIdx/4);
+    if(!title&&bar%4===3&&s>=8)arpMidi+=12; /* フレーズ終わりの持ち上げ */
+    bgmNote(arpMidi,t,stepDur*(title?4.5:2.3),"triangle",
+            title?.034:.027,3300,.006,.28);
+  }
+  /* リード: 4小節に1度だけ短い旋律を置く（鳴りっぱなしにしない） */
+  var leadSteps={0:4,3:3,6:4,10:5,12:4};
+  var answerSteps={0:3,4:2,8:1,12:0};
+  var scale=cfg.minor?[0,3,5,7,10,12]:[0,2,4,7,9,12];
+  var deg=(bar%4===2)?leadSteps[s]:(bar%8===6)?answerSteps[s]:undefined;
+  if(deg!==undefined&&(title||inten>.48))
+    bgmNote(chord.r+24+scale[deg],t,stepDur*5.2,"sine",title?.036:.031,3600,.025,.55);
+  /* ドラム: 激しさに応じて層を増やす */
+  if(cfg.drums){
+    if(s%4===0)bgmKick(t,currentMood==="core"?.17:.15);
+    if(cfg.drums===2&&s===14)bgmKick(t,.11);
+    if(currentMood==="core"&&s===7)bgmKick(t,.07); /* 心拍のような裏打ち */
+    if((inten>.42||cfg.drums===2)&&s%4===2)
+      bgmNoise(t,s===14?.13:.045,s===14?.02:.026,"highpass",7200);
+    if(inten>.78&&s%2===1)
+      bgmNoise(t,.03,.011,"highpass",8200);
+    if((inten>.55||cfg.drums===2)&&(s===4||s===12))
+      bgmNoise(t,.11,.045,"bandpass",1850);
+  }
+  return stepDur;
+}
+
+/* ----- SFX: 場面ごとに音色と高さを変える ----- */
 var SFX={
-  shoot:function(){var n=performance.now();if(n-lastShootSnd<90)return;lastShootSnd=n;tone(rand(880,980),420,.09,"square",.025)},
-  hit:function(){if(sfxReady("hit",70))tone(rand(200,260),90,.08,"triangle",.05)},
-  boom:function(big){if(!big&&!sfxReady("boom",60))return;
-    noiseBurst(big?.5:.22,big?.3:.13,big?700:1100);tone(big?160:220,40,big?.5:.25,"sine",big?.25:.12)},
-  gem:function(combo){if(!sfxReady("gem",50))return;var f=620+Math.min(combo,40)*22;tone(f,f*1.5,.12,"sine",.07)},
-  hurt:function(){tone(300,70,.25,"sawtooth",.14);noiseBurst(.18,.12,800)},
-  dash:function(){noiseBurst(.28,.14,2600);tone(300,900,.22,"sine",.05)},
-  level:function(){[523,659,784,1046].forEach(function(f,i){tone(f,f,.28,"triangle",.12,i*.09)})},
-  pick:function(){tone(784,1175,.2,"triangle",.12);tone(1175,1568,.25,"sine",.08,.08)},
-  zap:function(){if(sfxReady("zap",90))tone(rand(1400,1900),300,.14,"sawtooth",.045)},
-  warn:function(){tone(392,392,.18,"square",.08);tone(392,392,.18,"square",.08,.24)}
+  shoot:function(shots){
+    var n=performance.now();if(n-lastShootSnd<75)return;lastShootSnd=n;
+    var off=[0,2,4,7,4,2][shootStep++%6];
+    var base=880*Math.pow(2,off/24)*rand(.97,1.03);
+    var v=.02/Math.sqrt(shots||1);
+    tone(base,base*.52,.075,"square",v,0,{filter:3800});
+    tone(base*2,base*1.1,.05,"sine",v*.45,0,{});
+  },
+  hit:function(crit){
+    if(!sfxReady("hit",crit?45:60))return;
+    noiseBurst(.045,crit?.04:.022,3200,0,{type:"highpass"});
+    var f=rand(230,340);
+    tone(f,f*.45,.07,"triangle",crit?.075:.04);
+    if(crit)tone(1568,2093,.16,"sine",.05,0,{echo:.35});
+  },
+  boom:function(big,type){
+    if(!big&&!sfxReady("boom",55))return;
+    if(big){
+      noiseBurst(.7,.27,950,0,{freq1:60,prio:true});
+      tone(155,30,.65,"sine",.3,0,{prio:true});
+      tone(392,196,.4,"triangle",.08,.04,{echo:.3,prio:true});
+      [1175,1568,2093].forEach(function(f,i){
+        tone(f,f*1.2,.3,"sine",.035,.08+i*.07,{echo:.5});
+      });
+    }else if(type==="tank"){
+      noiseBurst(.42,.19,1100,0,{freq1:90,prio:true});
+      tone(180,38,.42,"sine",.22,0,{prio:true});
+      tone(523,262,.28,"triangle",.06,.03,{echo:.3});
+    }else{
+      noiseBurst(.24,.1,1500,0,{freq1:180});
+      tone(rand(200,250),45,.24,"sine",.12);
+      if(Math.random()<.3)tone(rand(900,1400),1800,.12,"sine",.02,.02,{echo:.3});
+    }
+  },
+  gem:function(combo){
+    if(!sfxReady("gem",45))return;
+    var now=performance.now();
+    gemStreak=(now-gemStreakAt<1300)?Math.min(gemStreak+1,14):0;
+    gemStreakAt=now;
+    var scale=[0,2,4,7,9,12,14,16,19,21,24,26,28,31,33];
+    var f=784*Math.pow(2,scale[gemStreak]/12);
+    tone(f,f*1.01,.2,"sine",.055,0,{echo:.32,pan:rand(-.35,.35)});
+    tone(f*2,f*2,.12,"sine",.018,0,{echo:.2});
+  },
+  heart:function(){
+    tone(659,659,.22,"triangle",.09,0,{echo:.3});
+    tone(880,880,.34,"triangle",.09,.11,{echo:.4});
+    tone(1318,1318,.3,"sine",.04,.22,{echo:.5});
+  },
+  hurt:function(){
+    duckBgm(.45,420);
+    tone(330,62,.3,"sawtooth",.13,0,{filter:1700,prio:true});
+    noiseBurst(.2,.11,750,0,{freq1:160,prio:true});
+    tone(112,48,.3,"sine",.16,0,{prio:true});
+  },
+  dash:function(){
+    noiseBurst(.3,.12,480,0,{type:"bandpass",freq1:3400,q:1.1,attack:.03});
+    tone(270,920,.24,"sine",.045,0,{echo:.25});
+  },
+  level:function(){
+    duckBgm(.55,900);
+    [587,740,880,1175].forEach(function(f,i){
+      tone(f,f,.34,"triangle",.1,i*.075,{echo:.4});
+    });
+    [293,370,440].forEach(function(f){
+      tone(f,f,.8,"triangle",.045,.1,{attack:.12,echo:.3});
+    });
+    noiseBurst(.5,.028,6500,.05,{type:"highpass",attack:.08,echo:.4});
+  },
+  pick:function(){
+    tone(880,1175,.16,"triangle",.1,0,{echo:.3});
+    tone(1318,1568,.24,"sine",.07,.08,{echo:.45});
+  },
+  ui:function(){tone(740,880,.09,"sine",.05,0,{echo:.2})},
+  uiLow:function(){tone(440,330,.16,"triangle",.07,0,{echo:.2})},
+  zap:function(){
+    if(!sfxReady("zap",85))return;
+    noiseBurst(.13,.05,3400,0,{type:"highpass",freq1:9000});
+    tone(rand(1500,2000),260,.14,"sawtooth",.038,0,{filter:4200});
+  },
+  spit:function(){
+    if(!sfxReady("spit",130))return;
+    tone(640,250,.17,"square",.032,0,{filter:1900});
+  },
+  dart:function(){
+    if(!sfxReady("dart",110))return;
+    noiseBurst(.2,.04,850,0,{type:"bandpass",freq1:2600,q:1.4,attack:.02});
+    tone(520,980,.16,"sine",.025);
+  },
+  warn:function(){
+    tone(466,466,.16,"square",.065,0,{filter:1600});
+    tone(466,466,.16,"square",.065,.23,{filter:1600});
+  },
+  boss:function(){
+    duckBgm(.35,1100);
+    tone(98,73,.85,"sawtooth",.16,0,{filter:620,prio:true,attack:.02});
+    tone(622,587,.5,"triangle",.09,.05,{echo:.35,prio:true});
+    tone(466,440,.6,"triangle",.08,.28,{echo:.35,prio:true});
+    noiseBurst(.8,.1,420,0,{freq1:70,prio:true,attack:.05});
+  },
+  bossPulse:function(){
+    if(!sfxReady("bossPulse",300))return;
+    tone(147,98,.22,"triangle",.055,0,{filter:800});
+    noiseBurst(.14,.035,900,0,{freq1:300});
+  },
+  start:function(){
+    noiseBurst(.35,.05,600,0,{type:"bandpass",freq1:3000,q:1,attack:.05});
+    [440,587,740,880].forEach(function(f,i){
+      tone(f,f,.26,"triangle",.085,i*.07,{echo:.35});
+    });
+  },
+  clear:function(){
+    [587,740,880,1175,880,1175,1479].forEach(function(f,i){
+      tone(f,f,i===6?.9:.34,"triangle",.11,i*.14,{echo:.45,prio:true});
+    });
+    [293,370,440,587].forEach(function(f){
+      tone(f,f,1.5,"triangle",.05,.55,{attack:.15,echo:.4,prio:true});
+    });
+    noiseBurst(.9,.03,7000,.4,{type:"highpass",attack:.15,echo:.5});
+  },
+  over:function(){
+    [587,554,466,392,294].forEach(function(f,i){
+      tone(f,f*.97,i===4?1:.34,"triangle",.1,i*.19,{echo:.4,prio:true});
+    });
+    tone(147,49,1.1,"sine",.16,.75,{prio:true});
+    noiseBurst(1,.05,900,.1,{freq1:90,attack:.08,prio:true});
+  }
 };
 
 /* ---------- sprites (baked once: glow + gradients included) ---------- */
@@ -760,7 +1158,7 @@ function killEnemy(e){
   G.score+=Math.round(e.score*mult*G.cfg.scoreMul);
   burst(e.x,e.y,e.col,e.type==="boss"?90:e.type==="tank"?42:20,e.type==="boss"?420:280,.7,4);
   burst(e.x,e.y,"#ffffff",6,160,.35,2.5);
-  SFX.boom(e.type==="boss"||e.type==="tank");
+  SFX.boom(e.type==="boss",e.type);
   if(e.type==="boss"){G.shake=Math.max(G.shake,16);banner("撃破",G.cfg.core?"大型影を討伐 ― 結晶と決死ボーナスを回収せよ":"大型影を討伐 ― 結晶と回復を回収せよ");
     G.gems.push({x:e.x,y:e.y,vx:0,vy:0,val:0,heart:true,r:12,t:0});}
   if(e.type==="tank")G.shake=Math.max(G.shake,6);
@@ -831,7 +1229,7 @@ function openLevelUp(){
     updateHud();
     return;
   }
-  G.state="level";SFX.level();
+  G.state="level";SFX.level();syncBgm();
   burst(G.p.x,G.p.y,"#7dd3fc",46,340,.9,4);
   pool.sort(function(){return Math.random()-.5});
   var picks=pool.slice(0,3).map(hardcoreVariant);
@@ -856,7 +1254,7 @@ function chooseUpgrade(u){
   floatText(p.x,p.y-34,u.nm+"!","#7dd3fc",19,true);
   G.pendingLevels=Math.max(0,G.pendingLevels-1);
   if(G.pendingLevels>0){openLevelUp();return;}
-  el.lvScr.hidden=true;G.state="play";
+  el.lvScr.hidden=true;G.state="play";syncBgm();
 }
 
 /* ---------- flow ---------- */
@@ -871,6 +1269,7 @@ function selectMode(mode){
 }
 function startGame(){
   audio();G=newGame(selectedMode);
+  SFX.start();syncBgm();
   joy=null;keys={};choosingUpgrade=false;updateErrors=0;
   el.startScr.hidden=true;el.goScr.hidden=true;el.clearScr.hidden=true;
   el.lvScr.hidden=true;el.pauseScr.hidden=true;
@@ -896,7 +1295,7 @@ function toTitle(){
   el.pauseScr.hidden=true;el.goScr.hidden=true;el.clearScr.hidden=true;el.lvScr.hidden=true;
   el.hud.classList.remove("on");el.dashBtn.classList.remove("on");
   el.startScr.hidden=false;
-  selectMode(selectedMode);
+  selectMode(selectedMode);syncBgm();
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
 function fillResults(prefix){
@@ -939,7 +1338,7 @@ function gameOver(){
   if(!G||G.state==="over"||G.state==="clear")return;
   G.state="over";G.overAt=performance.now();joy=null;G.pendingLevels=0;
   el.lvScr.hidden=true;
-  SFX.boom(true);G.shake=22;
+  SFX.boom(true,"boss");SFX.over();syncBgm();G.shake=22;
   burst(G.p.x,G.p.y,"#7dd3fc",110,480,1.3,5);burst(G.p.x,G.p.y,"#ffffff",50,300,1,3);
   G.isBest=G.score>bestByMode[G.mode];
   if(G.isBest)bestByMode[G.mode]=G.score;
@@ -962,23 +1361,22 @@ function gameClear(){
   burst(G.p.x,G.p.y,"#fde68a",90,440,1.2,5);
   burst(G.p.x,G.p.y,"#7dd3fc",70,360,1.1,4);
   burst(G.p.x,G.p.y,"#ffffff",40,260,.9,3);
-  SFX.level();
-  [1046,1318,1568,2093].forEach(function(f,i){tone(f,f,.4,"triangle",.12,.35+i*.13)});
+  SFX.clear();syncBgm();
   updateHud();
   setTimeout(showClear,1500);
 }
 function togglePause(force){
   if(!G)return;
-  if(G.state==="play"){G.state="pause";joy=null;keys={};el.pauseScr.hidden=false;}
+  if(G.state==="play"){G.state="pause";joy=null;keys={};el.pauseScr.hidden=false;SFX.uiLow();syncBgm();}
   else if(G.state==="pause"&&!force){
-    G.state="play";el.pauseScr.hidden=true;
+    G.state="play";el.pauseScr.hidden=true;SFX.ui();syncBgm();
     if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   }
 }
 $("startBtn").addEventListener("click",startGame);
-$("modeNormal").addEventListener("click",function(){audio();selectMode("normal");SFX.pick();});
-$("modeHard").addEventListener("click",function(){audio();selectMode("hard");SFX.warn();});
-$("modeCore").addEventListener("click",function(){audio();selectMode("hardcore");SFX.warn();tone(196,98,.35,"sawtooth",.09,.05);});
+$("modeNormal").addEventListener("click",function(){audio();selectMode("normal");SFX.ui();});
+$("modeHard").addEventListener("click",function(){audio();selectMode("hard");SFX.uiLow();tone(587,440,.22,"triangle",.07,.05,{echo:.25});});
+$("modeCore").addEventListener("click",function(){audio();selectMode("hardcore");SFX.warn();tone(196,98,.4,"sawtooth",.09,.05,{filter:900});});
 $("retryBtn").addEventListener("click",retrySameMode);
 $("clearRetryBtn").addEventListener("click",retrySameMode);
 $("goTitleBtn").addEventListener("click",toTitle);
@@ -986,13 +1384,25 @@ $("clearTitleBtn").addEventListener("click",toTitle);
 $("resumeBtn").addEventListener("click",function(){togglePause()});
 $("pauseBtn").addEventListener("click",function(){audio();togglePause()});
 $("quitBtn").addEventListener("click",toTitle);
-$("soundBtn").addEventListener("click",function(){
-  soundOn=!soundOn;this.textContent=soundOn?"♪":"✕";this.style.opacity=soundOn?1:.5;if(soundOn)SFX.pick();
-});
+function updateSoundButtons(){
+  var b=$("soundBtn");b.textContent=soundOn?"♪":"✕";b.style.opacity=soundOn?1:.5;
+  var tb=$("titleSoundBtn");
+  if(tb){tb.textContent=soundOn?"♪ 音 ON":"✕ 音 OFF";tb.style.opacity=soundOn?1:.55;}
+}
+function toggleSound(){
+  soundOn=!soundOn;updateSoundButtons();
+  if(soundOn){audio();syncBgm();SFX.pick();}
+  else syncBgm(); /* BGMを止め、効果音も鳴らさない */
+}
+$("soundBtn").addEventListener("click",toggleSound);
+$("titleSoundBtn").addEventListener("click",toggleSound);
+updateSoundButtons();
 selectMode(selectedMode);
 
 /* ---------- input ---------- */
+document.addEventListener("pointerdown",function(){audio();},{passive:true});
 window.addEventListener("keydown",function(e){
+  audio();
   var k=e.key.toLowerCase();keys[k]=true;
   if([" ","arrowup","arrowdown","arrowleft","arrowright"].indexOf(k)>=0)e.preventDefault();
   if(k===" "||k==="shift")tryDash();
@@ -1007,8 +1417,13 @@ window.addEventListener("keydown",function(e){
 window.addEventListener("keyup",function(e){keys[e.key.toLowerCase()]=false});
 document.addEventListener("visibilitychange",function(){
   joy=null;keys={};
-  if(document.hidden&&G&&G.state==="play")togglePause(true);
-  if(!document.hidden)resetFrameClock(); /* 復帰直後の巨大なdtで処理が跳ねないように */
+  if(document.hidden){
+    if(G&&G.state==="play")togglePause(true);
+    if(AC&&AC.suspend){var sp=AC.suspend();if(sp&&sp.catch)sp.catch(function(){});}
+  }else{
+    resetFrameClock(); /* 復帰直後の巨大なdtで処理が跳ねないように */
+    if(AC&&soundOn)audio();
+  }
 });
 window.addEventListener("blur",function(){joy=null;keys={};});
 window.addEventListener("pageshow",function(){resetFrameClock();});
@@ -1076,7 +1491,7 @@ function update(dt){
   }
   G.eventT-=dt;if(G.eventT<=0){G.eventT=G.cfg.eventEvery;runEvent();}
   G.bossT-=dt;
-  if(G.bossT<=0){G.bossT=G.cfg.bossEvery;spawnEnemy("boss");banner("警告","大型影が接近中");SFX.warn();}
+  if(G.bossT<=0){G.bossT=G.cfg.bossEvery;spawnEnemy("boss");banner("警告","大型影が接近中");SFX.boss();syncBgm();}
 
   /* player move */
   var mv=moveVec();
@@ -1122,7 +1537,7 @@ function update(dt){
         vx:Math.cos(a)*640,vy:Math.sin(a)*640,a:a,r:5,dmg:p.dmg,
         pierce:p.pierce,life:.95,hitSet:[]});
     }
-    SFX.shoot();
+    SFX.shoot(p.shots);
   }
 
   /* lightning: pick nearest N without sorting the whole swarm */
@@ -1186,7 +1601,7 @@ function update(dt){
         if(bl.hitSet.indexOf(be)>=0)continue;
         var crit=Math.random()<p.crit;
         damageEnemy(be,bl.dmg*(crit?3:1)*rand(.9,1.1),crit);
-        SFX.hit();burst(bl.x,bl.y,"#bae6fd",4,150,.25,2.5);
+        SFX.hit(crit);burst(bl.x,bl.y,"#bae6fd",4,150,.25,2.5);
         bl.hitSet.push(be);
         if(bl.pierce>0)bl.pierce--;else{gone=true;break;}
       }
@@ -1210,7 +1625,7 @@ function update(dt){
     if(e2.type==="dart"){
       e2.stateT-=dt;
       if(e2.state===0){vx=ux*e2.sp;vy=uy*e2.sp;if(e2.stateT<=0&&dd<340){e2.state=1;e2.stateT=.5;e2.aimA=Math.atan2(dy,dx)}}
-      else if(e2.state===1){e2.aimA=Math.atan2(dy,dx);vx=ux*14;vy=uy*14;if(e2.stateT<=0){e2.state=2;e2.stateT=.42;SFX.hit()}}
+      else if(e2.state===1){e2.aimA=Math.atan2(dy,dx);vx=ux*14;vy=uy*14;if(e2.stateT<=0){e2.state=2;e2.stateT=.42;SFX.dart()}}
       else{vx=Math.cos(e2.aimA)*G.cfg.dartDash;vy=Math.sin(e2.aimA)*G.cfg.dartDash;if(e2.stateT<=0){e2.state=0;e2.stateT=rand(1,1.7)}}
       e2.rot=e2.state===0?Math.atan2(uy,ux):e2.aimA;
     }else if(e2.type==="spitter"){
@@ -1221,7 +1636,7 @@ function update(dt){
       if(e2.stateT<=0&&dd<460){e2.stateT=rand(1.9,2.6)*(G.cfg.hardLike?.82:1);
         if(G.ebullets.length<EBULLET_CAP)
           G.ebullets.push({x:e2.x,y:e2.y,vx:ux*235*G.cfg.ebSpd,vy:uy*235*G.cfg.ebSpd,r:7,dmg:13*G.cfg.ebDmg,life:3.4});
-        if(sfxReady("spit",120))tone(500,240,.18,"square",.05);}
+        SFX.spit();}
       e2.rot+=dt*1.6;
     }else if(e2.type==="boss"){
       vx=ux*e2.sp;vy=uy*e2.sp;e2.rot+=dt*.7;
@@ -1229,7 +1644,7 @@ function update(dt){
       if(e2.stateT<=0){e2.stateT=G.cfg.hardLike?2.7:3.2;
         for(var rb=0;rb<G.cfg.bossShots&&G.ebullets.length<EBULLET_CAP;rb++){var ra=rb/G.cfg.bossShots*6.283+G.t;
           G.ebullets.push({x:e2.x,y:e2.y,vx:Math.cos(ra)*180*G.cfg.ebSpd,vy:Math.sin(ra)*180*G.cfg.ebSpd,r:7,dmg:15*G.cfg.ebDmg,life:3.6});}
-        SFX.warn();
+        SFX.bossPulse();
       }
     }else{
       var wob=(e2.type==="mini"||e2.type==="split")?Math.sin(e2.wob)*.45:0;
@@ -1266,7 +1681,7 @@ function update(dt){
       if(g.heart){
         if(G.cfg.core){G.score+=1000;floatText(p.x,p.y-30,"決死ボーナス +1000","#fde68a",19,true);}
         else{p.hp=Math.min(p.maxHp,p.hp+45);floatText(p.x,p.y-30,"+45 HP","#fda4af",19,true);}
-        SFX.pick();}
+        SFX.heart();}
       else{SFX.gem(G.combo);burst(g.x,g.y,"#38bdf8",5,120,.3,2.5);gainXp(g.val);}
       swapRemove(G.gems,gi);
     }
