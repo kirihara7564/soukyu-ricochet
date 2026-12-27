@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>蒼穹リコシェ</title>
+<title>タマサバイバー</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
@@ -381,8 +381,8 @@
   <div class="overlay" id="startScr">
     <div class="titleCol">
       <div class="logo">
-        <p class="logoEn">SOUKYU RICOCHET</p>
-        <h1><span class="kanji">蒼<span class="acc">穹</span></span><span class="kana">リコシェ</span></h1>
+        <p class="logoEn">TAMA SURVIVOR</p>
+        <h1 aria-label="タマサバイバー"><span class="kanji">タ<span class="acc">マ</span></span><span class="kana">サバイバー</span></h1>
         <div class="logoRule"><span class="dia" aria-hidden="true"></span></div>
         <p class="tagline">結界の中で、レベル99まで生き延びろ。</p>
       </div>
@@ -485,14 +485,14 @@
         <button class="bigbtn" id="clearTitleBtn">タイトルに戻る</button>
         <button class="ghostbtn" id="clearRetryBtn">もう一度出撃</button>
       </div>
-      <div class="keys" id="clearKeys">蒼穹の光核は、影の群れを退けきった</div>
+      <div class="keys" id="clearKeys">光核は、影の群れを退けきった</div>
     </div>
   </div>
 </div>
 
 <script>
 "use strict";
-/* ================= 蒼穹リコシェ =================
+/* ================= タマサバイバー =================
    軽量化の要点:
    - 敵/弾/結晶/粒子/自機は起動時にスプライト化し、毎フレームは drawImage のみ
      (shadowBlur とグラデーション生成をフレーム内から排除)
@@ -1552,8 +1552,8 @@ function fillResults(prefix){
     el.clearKeys.textContent=G.cfg.core
       ?"ハードコア制覇 ― HP1のままレベル99に到達した"
       :G.mode==="hard"
-      ?"ハードモード制覇 ― 蒼穹の光核は影を退けきった"
-      :"蒼穹の光核は、影の群れを退けきった";
+      ?"ハードモード制覇 ― 光核は影を退けきった"
+      :"光核は、影の群れを退けきった";
   }else{
     el.rScore.textContent=s.toLocaleString();el.rTime.textContent=fmtTime(G.t);
     el.rKills.textContent=G.kills;el.rLv.textContent=G.p.lv;
