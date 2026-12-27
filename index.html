@@ -47,7 +47,7 @@
   #combo .m{font-size:12px;font-weight:900;color:#fde68a;letter-spacing:.08em}
   #comboBar{height:4px;background:rgba(255,255,255,.15);border-radius:99px;margin-top:5px;overflow:hidden;width:92px;margin-left:auto}
   #comboFill{height:100%;background:#fbbf24;width:100%;transform:scaleX(1);transform-origin:left}
-  #banner{position:absolute;top:22%;left:0;right:0;text-align:center;pointer-events:none;opacity:0}
+  #banner{position:absolute;top:22%;left:0;right:0;padding-left:152px;text-align:center;pointer-events:none;opacity:0}
   #banner .big{font-size:clamp(30px,7vw,54px);font-weight:900;letter-spacing:.14em;color:#fff;text-shadow:0 0 26px rgba(56,189,248,.9),0 2px 0 rgba(0,0,0,.3)}
   #banner .sub{font-size:clamp(13px,3vw,17px);font-weight:700;color:#a5d8ff;letter-spacing:.2em;margin-top:2px;padding:0 18px;line-height:1.7}
   #banner.show{animation:banner 2.4s ease forwards}
@@ -61,7 +61,7 @@
   #dashBtn small{display:block;font-size:9px;letter-spacing:.22em;color:#bae6fd;font-weight:700}
   #dashBtn.cooling{filter:grayscale(.65) brightness(.65);box-shadow:none}
   #dashBtn:active{transform:scale(.93)}
-  #hint{position:absolute;left:16px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));font-size:12px;color:rgba(191,226,255,.75);font-weight:700;line-height:1.7;text-shadow:0 1px 4px #000}
+  #hint{position:absolute;left:16px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));font-size:12px;color:rgba(191,226,255,.85);font-weight:700;line-height:1.7;background:rgba(4,18,46,.78);border:1px solid rgba(96,165,250,.3);border-radius:12px;padding:7px 12px}
   /* ---------- overlays ---------- */
   .overlay{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(90% 80% at 50% 38%,rgba(10,42,99,.55),rgba(2,6,19,.88) 78%);z-index:5}
   .overlay[hidden]{display:none}
@@ -173,6 +173,7 @@
     #combo{top:78px}
     .how div{flex-basis:100px;font-size:12px;padding:10px 7px}
     #modeBadge{top:150px;left:8px}
+    #banner{padding-left:110px}
     .modes{gap:8px;margin-bottom:14px}
     .modeBtn{padding:11px 12px 10px}
     .modeBtn .mt{font-size:15px}
@@ -212,7 +213,7 @@
     <div id="modeBadge">NORMAL</div>
     <div id="combo"><div class="n" id="comboN">0</div><div class="m" id="comboM">COMBO ×1.0</div><div id="comboBar"><div id="comboFill"></div></div></div>
     <div id="banner"><div class="big" id="bannerBig"></div><div class="sub" id="bannerSub"></div></div>
-    <div id="hint">WASD / 矢印キー / ドラッグで移動<br>SPACE でダッシュ（無敵）</div>
+    <div id="hint">WASD / 矢印キー / ドラッグで移動（結界内）<br>SPACE でダッシュ（無敵）・左上がミニマップ</div>
     <button id="dashBtn"><span><small>DASH</small>突進</span></button>
   </div>
 
@@ -221,9 +222,9 @@
     <div class="panel">
       <div class="orb" aria-hidden="true"></div>
       <h1>蒼穹リコシェ</h1>
-      <p class="tagline">青い光核を操り、押し寄せる影の群れを跳ね返せ。<br>レベル99まで育て上げれば、カンストクリア。</p>
+      <p class="tagline">狭い結界アリーナで、押し寄せる影の群れを跳ね返せ。逃げ場はない。<br>レベル99まで育て上げれば、カンストクリア。</p>
       <div class="how">
-        <div><b>動く</b>ドラッグ or WASD。<br>攻撃は自動で発射</div>
+        <div><b>動く</b>ドラッグ or WASD。攻撃は自動。<br>結界の外へは出られない</div>
         <div><b>集める</b>青い結晶でレベルアップ。<br>強化を3択から選ぶ</div>
         <div><b>突進する</b>ダッシュ中は無敵。<br>包囲を一気に抜けろ</div>
       </div>
@@ -947,6 +948,23 @@ var idleStars=makeStars();
 
 /* ---------- game state / modes ---------- */
 var MAX_LV=99;
+/* 結界アリーナ: 無限に逃げ続けられないよう、狭めの正方形マップに閉じ込める。
+   自機の横断は約5秒。敵はマップ内（自機の周囲〜壁際）に湧き、遠い敵ほど
+   加速して追いつくため、逃げ回るだけでは生き延びられない */
+var MAP_W=1280,MAP_H=1280;
+function clampArenaPos(o,m){
+  m=(m===undefined?(o.r||0):m);
+  o.x=clamp(o.x,m,MAP_W-m);o.y=clamp(o.y,m,MAP_H-m);
+}
+function reflectArena(x,y,m){
+  /* 壁の外に出た座標を鏡写しで内側へ折り返す（包囲網や結晶が壁際に
+     潰れて自機の真上に重なるのを防ぎつつ、距離感を保つ） */
+  m=m||24;
+  var w=MAP_W-2*m,h=MAP_H-2*m;
+  x=((x-m)%(2*w)+2*w)%(2*w);if(x>w)x=2*w-x;
+  y=((y-m)%(2*h)+2*h)%(2*h);if(y>h)y=2*h-y;
+  return {x:x+m,y:y+m};
+}
 var MODES={
   normal:{id:"normal",label:"NORMAL",jp:"ノーマル",playerHp:100,hardLike:false,core:false,
     hpMul:1,bossHpMul:1,hpTime:75,spdMul:1,dmgMul:1,
@@ -1004,7 +1022,7 @@ function newGame(mode){
   return {
     state:"play",mode:cfg.id,cfg:cfg,t:0,score:0,kills:0,combo:0,comboT:0,shake:0,
     spawnT:0.4,eventT:cfg.eventFirst,bossT:cfg.bossFirst,wave:1,pendingLevels:0,
-    p:{x:W/2,y:H/2,r:16,hp:cfg.playerHp,maxHp:cfg.playerHp,speed:272,dmg:13,rate:3.4,shots:1,pierce:0,
+    p:{x:MAP_W/2,y:MAP_H/2,r:16,hp:cfg.playerHp,maxHp:cfg.playerHp,speed:272,dmg:13,rate:3.4,shots:1,pierce:0,
        orbit:0,zap:0,magnet:110,crit:.05,fireT:0,zapT:1.2,orbitA:0,
        dashT:0,dashCd:0,dashCdMax:2.1,invuln:0,face:-Math.PI/2,lv:1,xp:0,xpNeed:xpNeedFor(1),
        trailAcc:0,up:{}},
@@ -1068,10 +1086,21 @@ function floatText(x,y,str,col,size,force){
 
 /* ---------- enemies ---------- */
 function spawnPos(){
-  var ang=rand(0,Math.PI*2);
-  var d=Math.min((W/2+70)/Math.max(.2,Math.abs(Math.cos(ang))),
-                 (H/2+70)/Math.max(.2,Math.abs(Math.sin(ang))));
-  return {x:G.p.x+Math.cos(ang)*d,y:G.p.y+Math.sin(ang)*d};
+  /* 自機から一定距離の輪の上（壁際で切り取られる分は候補を選び直す）に湧く。
+     壁際・隅に逃げ込んでも内側方向から敵が湧くので、安置にならない */
+  var p=G.p,radius=clamp(Math.max(W,H)*.62,470,660);
+  var best=null,bestScore=1e18,far=null,farD=-1;
+  for(var i=0;i<18;i++){
+    var a=rand(0,6.283),d=radius*rand(.88,1.08);
+    var x=clamp(p.x+Math.cos(a)*d,44,MAP_W-44);
+    var y=clamp(p.y+Math.sin(a)*d,44,MAP_H-44);
+    var dx=x-p.x,dy=y-p.y,dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist>farD){farD=dist;far={x:x,y:y};}
+    if(dist<330)continue; /* 近すぎる出現は避ける */
+    var score=Math.abs(dist-radius)+rand(0,70);
+    if(score<bestScore){bestScore=score;best={x:x,y:y};}
+  }
+  return best||far||{x:MAP_W/2,y:44};
 }
 function spawnEnemy(type,x,y){
   if(!ETYPES[type])return null;
@@ -1079,11 +1108,12 @@ function spawnEnemy(type,x,y){
   if(G.enemies.length>=(type==="boss"?ENEMY_HARD+8:ENEMY_HARD))return null;
   var b=ETYPES[type],cfg=G.cfg,scale=1+G.t/cfg.hpTime;
   if(x===undefined||!isFinite(x)||!isFinite(y)){var pos=spawnPos();x=pos.x;y=pos.y;}
+  else{var rp=reflectArena(x,y,Math.min(b.r,58));x=rp.x;y=rp.y;}
   var e={type:type,x:x,y:y,r:b.r,
     hp:b.hp*scale*(type==="boss"?cfg.bossHpMul*(1+G.t/140):cfg.hpMul),
     sp:b.sp*rand(.88,1.12)*cfg.spdMul*(1+Math.min(.45,G.t/420)),
     dmg:b.dmg*cfg.dmgMul,score:b.score,xp:b.xp,col:b.col,rot:rand(0,6.28),flash:0,dead:false,
-    state:0,stateT:rand(.6,1.4),orbitCd:0,touchCd:0,wob:rand(0,6.28),aimA:0};
+    state:0,stateT:rand(.6,1.4),orbitCd:0,touchCd:0,wob:rand(0,6.28),aimA:0,spawnT:.38};
   e.maxHp=e.hp;G.enemies.push(e);return e;
 }
 function pickType(){
@@ -1142,7 +1172,8 @@ function dropGem(x,y,val){
     }
     return;
   }
-  G.gems.push({x:x,y:y,vx:rand(-50,50),vy:rand(-50,50),val:val,r:val>=5?9:6,t:rand(0,6.28),heart:false});
+  var gp=reflectArena(x,y,18);
+  G.gems.push({x:gp.x,y:gp.y,vx:rand(-50,50),vy:rand(-50,50),val:val,r:val>=5?9:6,t:rand(0,6.28),heart:false});
 }
 
 /* ---------- combat ---------- */
@@ -1282,7 +1313,7 @@ function startGame(){
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   banner(G.cfg.core?"ハードコア出撃":G.mode==="hard"?"ハード出撃":"出撃",
          G.cfg.core?"HP1・一撃ゲームオーバー ― ダッシュの無敵で切り抜け、レベル99を目指せ":
-         G.mode==="hard"?"影は硬く速く、数も多い ― レベル99を目指せ":"影の群れが迫っている ― レベル99を目指せ");
+         G.mode==="hard"?"影は硬く速く、数も多い ― 左上のミニマップで敵を確認し、レベル99を目指せ":"狭い結界アリーナ ― 左上のミニマップで敵を確認し、レベル99を目指せ");
   updateHud();
 }
 function retrySameMode(){
@@ -1476,8 +1507,8 @@ function update(dt){
   var p=G.p;G.t+=dt;
   if(!isFinite(p.x)||!isFinite(p.y)){
     /* 座標が壊れるとカメラごと消えて固まったように見えるため、直前の正常位置へ戻す */
-    p.x=isFinite(p.safeX)?p.safeX:W/2;
-    p.y=isFinite(p.safeY)?p.safeY:H/2;
+    p.x=isFinite(p.safeX)?p.safeX:MAP_W/2;
+    p.y=isFinite(p.safeY)?p.safeY:MAP_H/2;
   }else{p.safeX=p.x;p.safeY=p.y;}
   /* spawning (bounded so late game stays playable) */
   G.spawnT-=dt;
@@ -1503,6 +1534,7 @@ function update(dt){
     p.x+=mv.x*p.speed*dt;p.y+=mv.y*p.speed*dt;
     if(mv.x||mv.y)p.face=Math.atan2(mv.y,mv.x);
   }
+  clampArenaPos(p,p.r); /* 結界の壁: 外へは出られず、壁沿いに滑る */
   /* trail particles at a fixed rate, not per rendered frame */
   if(mv.x||mv.y||p.dashT>0){
     p.trailAcc+=dt;
@@ -1581,7 +1613,7 @@ function update(dt){
         var odx=en.x-bx,ody=en.y-by,orr=en.r+15;
         if(odx*odx+ody*ody<orr*orr){
           en.orbitCd=.42;damageEnemy(en,p.dmg*1.15,false);
-          var ka=Math.atan2(en.y-p.y,en.x-p.x);en.x+=Math.cos(ka)*14;en.y+=Math.sin(ka)*14;
+          var ka=Math.atan2(en.y-p.y,en.x-p.x);en.x+=Math.cos(ka)*14;en.y+=Math.sin(ka)*14;clampArenaPos(en,en.r);
         }
       }
     }
@@ -1590,7 +1622,9 @@ function update(dt){
   /* bullets (grid lookup per bullet) */
   for(var bi=G.bullets.length-1;bi>=0;bi--){
     var bl=G.bullets[bi];bl.x+=bl.vx*dt;bl.y+=bl.vy*dt;bl.life-=dt;
-    var gone=bl.life<=0||!isFinite(bl.x)||!isFinite(bl.y);
+    var hitWall=bl.x<4||bl.x>MAP_W-4||bl.y<4||bl.y>MAP_H-4;
+    if(hitWall&&bl.life>0)burst(bl.x,bl.y,"#38bdf8",2,110,.22,2);
+    var gone=bl.life<=0||hitWall||!isFinite(bl.x)||!isFinite(bl.y);
     if(!gone){
       var bn=gridQuery(bl.x,bl.y,68);
       for(var ei=0;ei<bn;ei++){
@@ -1616,11 +1650,8 @@ function update(dt){
       swapRemove(G.enemies,i2);continue;
     }
     e2.flash=Math.max(0,e2.flash-dt);e2.orbitCd-=dt;e2.touchCd-=dt;e2.wob+=dt*4;
+    e2.spawnT=Math.max(0,(e2.spawnT||0)-dt);
     var dx=p.x-e2.x,dy=p.y-e2.y,dd=Math.sqrt(dx*dx+dy*dy)||1,ux=dx/dd,uy=dy/dd;
-    if(dd>1900&&e2.type!=="boss"){
-      /* left far behind: recycle to the spawn ring, keeping the pressure on */
-      var rp=spawnPos();e2.x=rp.x;e2.y=rp.y;continue;
-    }
     var vx=0,vy=0;
     if(e2.type==="dart"){
       e2.stateT-=dt;
@@ -1651,9 +1682,18 @@ function update(dt){
       vx=(ux-uy*wob)*e2.sp;vy=(uy+ux*wob)*e2.sp;
       e2.rot+=dt*(e2.type==="tank"?.5:1.4);
     }
+    /* 遠く離れた敵ほど加速して追いつく（ボスも緩やかに）。近づくと通常速度に
+       戻るので、逃げ回って雑魚を置き去りにする戦法が成立しない */
+    if(!(e2.type==="dart"&&e2.state===2)){
+      var catchUp=e2.type==="boss"
+        ?1+clamp((dd-620)/900,0,.75)
+        :1+clamp((dd-620)/700,0,.95);
+      vx*=catchUp;vy*=catchUp;
+    }
     e2.x+=vx*dt;e2.y+=vy*dt;
-    if(dd<e2.r+p.r-2&&e2.touchCd<=0){e2.touchCd=.8;hurtPlayer(e2.dmg);
-      e2.x-=ux*22;e2.y-=uy*22;}
+    clampArenaPos(e2,e2.r); /* 敵もボスも結界の外へ出られない */
+    if(dd<e2.r+p.r-2&&e2.touchCd<=0&&e2.spawnT<=0){e2.touchCd=.8;hurtPlayer(e2.dmg);
+      e2.x-=ux*22;e2.y-=uy*22;clampArenaPos(e2,e2.r);}
   }
 
   /* enemy bullets */
@@ -1661,7 +1701,7 @@ function update(dt){
     var b2=G.ebullets[eb];b2.x+=b2.vx*dt;b2.y+=b2.vy*dt;b2.life-=dt;
     var edx=b2.x-p.x,edy=b2.y-p.y,err=b2.r+p.r-3;
     if(edx*edx+edy*edy<err*err){hurtPlayer(b2.dmg);b2.life=0;}
-    if(b2.life<=0||!isFinite(b2.x)||!isFinite(b2.y))swapRemove(G.ebullets,eb);
+    if(b2.life<=0||b2.x<4||b2.x>MAP_W-4||b2.y<4||b2.y>MAP_H-4||!isFinite(b2.x)||!isFinite(b2.y))swapRemove(G.ebullets,eb);
   }
 
   /* gems */
@@ -1677,6 +1717,8 @@ function update(dt){
       g.vx+=gx/gd*pull*dt*4;g.vy+=gy/gd*pull*dt*4;
     }
     g.vx*=gemDamp;g.vy*=gemDamp;g.x+=g.vx*dt;g.y+=g.vy*dt;
+    if(g.x<12){g.x=12;g.vx=Math.abs(g.vx)*.4}else if(g.x>MAP_W-12){g.x=MAP_W-12;g.vx=-Math.abs(g.vx)*.4}
+    if(g.y<12){g.y=12;g.vy=Math.abs(g.vy)*.4}else if(g.y>MAP_H-12){g.y=MAP_H-12;g.vy=-Math.abs(g.vy)*.4}
     if(gd2<collectR*collectR){
       if(g.heart){
         if(G.cfg.core){G.score+=1000;floatText(p.x,p.y-30,"決死ボーナス +1000","#fde68a",19,true);}
@@ -1741,34 +1783,194 @@ function updateHud(){
 }
 
 /* ---------- draw ---------- */
-function drawBackdrop(camX,camY,tNow,stars){
-  var nebN=QDEF[Q].neb;
-  for(var i=0;i<nebN;i++){
-    var b=NEBULAE[i];
-    var bx=((b.x-camX*.35)%2400+2400)%2400-300;
-    var by=((b.y-camY*.35)%2400+2400)%2400-300;
+function drawBackdrop(camX,camY,tNow,stars,arena){
+  var nebN=QDEF[Q].neb,i,b,bx,by;
+  if(arena){
+    /* 結界の外は暗く沈め、アリーナの床だけを明るくして境界を際立たせる */
+    ctx.fillStyle="#01030a";ctx.fillRect(0,0,W,H);
+    ctx.save();
+    ctx.beginPath();ctx.rect(-camX,-camY,MAP_W,MAP_H);ctx.clip();
+    ctx.fillStyle="#051633";ctx.fillRect(-camX,-camY,MAP_W,MAP_H);
+    for(i=0;i<nebN;i++){
+      b=NEBULAE[i];
+      bx=(b.x%MAP_W)-camX;by=(b.y%MAP_H)-camY;
+      if(bx+b.r<0||bx-b.r>W||by+b.r<0||by-b.r>H)continue;
+      ctx.drawImage(b.spr.c,bx-b.r,by-b.r,b.r*2,b.r*2);
+    }
+    /* 床のグリッドはワールド座標に固定（移動量が目で分かる） */
+    ctx.strokeStyle="rgba(96,165,250,.10)";ctx.lineWidth=1;
+    var gs=80,gx,gy;
+    ctx.beginPath();
+    for(gx=-camX;gx<-camX+MAP_W+1;gx+=gs){
+      if(gx<-2||gx>W+2)continue;ctx.moveTo(gx,-camY);ctx.lineTo(gx,-camY+MAP_H);
+    }
+    for(gy=-camY;gy<-camY+MAP_H+1;gy+=gs){
+      if(gy<-2||gy>H+2)continue;ctx.moveTo(-camX,gy);ctx.lineTo(-camX+MAP_W,gy);
+    }
+    ctx.stroke();
+    /* 中央の紋様: 自分がマップのどこにいるかの目印 */
+    var ccx=MAP_W/2-camX,ccy=MAP_H/2-camY;
+    ctx.strokeStyle="rgba(125,211,252,.20)";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(ccx,ccy,190,0,6.283);ctx.stroke();
+    ctx.strokeStyle="rgba(125,211,252,.13)";
+    ctx.beginPath();ctx.arc(ccx,ccy,96,0,6.283);ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(ccx-190,ccy);ctx.lineTo(ccx+190,ccy);
+    ctx.moveTo(ccx,ccy-190);ctx.lineTo(ccx,ccy+190);
+    ctx.stroke();
+    ctx.fillStyle="#bfdbfe";
+    for(var gi=0;gi<3;gi++){
+      ctx.globalAlpha=.3+.55*Math.abs(Math.sin(tNow*1.4+gi*2.1));
+      var group=stars[gi];
+      for(var si=0;si<group.length;si++){
+        var st=group[si];
+        var sx=st.x/2000*MAP_W-camX,sy=st.y/2000*MAP_H-camY;
+        if(sx<-4||sx>W+4||sy<-4||sy>H+4)continue;
+        ctx.fillRect(sx,sy,st.s,st.s);
+      }
+    }
+    ctx.globalAlpha=1;
+    ctx.restore();
+    return;
+  }
+  /* タイトル画面: 従来どおり無限に広がる星空 */
+  for(i=0;i<nebN;i++){
+    b=NEBULAE[i];
+    bx=((b.x-camX*.35)%2400+2400)%2400-300;
+    by=((b.y-camY*.35)%2400+2400)%2400-300;
     if(bx+b.r<0||bx-b.r>W||by+b.r<0||by-b.r>H)continue;
     ctx.drawImage(b.spr.c,bx-b.r,by-b.r,b.r*2,b.r*2);
   }
   ctx.strokeStyle="rgba(96,165,250,.09)";ctx.lineWidth=1;
-  var gs=72,ox=-((camX%gs)+gs)%gs,oy=-((camY%gs)+gs)%gs;
+  var gs2=72,ox=-((camX%gs2)+gs2)%gs2,oy=-((camY%gs2)+gs2)%gs2;
   ctx.beginPath();
-  for(var x=ox;x<W;x+=gs){ctx.moveTo(x,0);ctx.lineTo(x,H);}
-  for(var y=oy;y<H;y+=gs){ctx.moveTo(0,y);ctx.lineTo(W,y);}
+  for(var x=ox;x<W;x+=gs2){ctx.moveTo(x,0);ctx.lineTo(x,H);}
+  for(var y=oy;y<H;y+=gs2){ctx.moveTo(0,y);ctx.lineTo(W,y);}
   ctx.stroke();
   ctx.fillStyle="#bfdbfe";
-  for(var gi=0;gi<3;gi++){
-    ctx.globalAlpha=.3+.55*Math.abs(Math.sin(tNow*1.4+gi*2.1));
-    var group=stars[gi];
-    for(var si=0;si<group.length;si++){
-      var s=group[si];
-      var sx=((s.x-camX*.55)%2000+2000)%2000-200;
-      var sy=((s.y-camY*.55)%2000+2000)%2000-200;
-      if(sx<-4||sx>W+4||sy<-4||sy>H+4)continue;
-      ctx.fillRect(sx,sy,s.s,s.s);
+  for(var gi2=0;gi2<3;gi2++){
+    ctx.globalAlpha=.3+.55*Math.abs(Math.sin(tNow*1.4+gi2*2.1));
+    var group2=stars[gi2];
+    for(var si2=0;si2<group2.length;si2++){
+      var s2=group2[si2];
+      var sx2=((s2.x-camX*.55)%2000+2000)%2000-200;
+      var sy2=((s2.y-camY*.55)%2000+2000)%2000-200;
+      if(sx2<-4||sx2>W+4||sy2<-4||sy2>H+4)continue;
+      ctx.fillRect(sx2,sy2,s2.s,s2.s);
     }
   }
   ctx.globalAlpha=1;
+}
+function drawArenaWalls(camX,camY,tNow){
+  /* 結界の壁: 外側の発光＋本線＋流れる破線＋四隅の結節点。
+     自機が近づいた辺は琥珀色に強く光って「これ以上行けない」を知らせる */
+  var ax=-camX,ay=-camY;
+  ctx.save();
+  ctx.strokeStyle="rgba(56,189,248,.16)";ctx.lineWidth=16;
+  ctx.strokeRect(ax,ay,MAP_W,MAP_H);
+  if(Q===0){ctx.shadowColor="#38bdf8";ctx.shadowBlur=16;}
+  ctx.strokeStyle="#38bdf8";ctx.lineWidth=3;
+  ctx.strokeRect(ax,ay,MAP_W,MAP_H);
+  ctx.shadowBlur=0;
+  ctx.strokeStyle="rgba(186,230,253,.55)";ctx.lineWidth=2;
+  ctx.setLineDash([14,10]);ctx.lineDashOffset=-tNow*46;
+  ctx.strokeRect(ax+11,ay+11,MAP_W-22,MAP_H-22);
+  ctx.setLineDash([]);
+  if(G&&G.state==="play"){
+    var p=G.p,near=120;
+    ctx.lineWidth=6;ctx.lineCap="round";
+    var sides=[
+      {d:p.x,        x0:ax,        y0:ay,        x1:ax,        y1:ay+MAP_H},
+      {d:MAP_W-p.x,  x0:ax+MAP_W,  y0:ay,        x1:ax+MAP_W,  y1:ay+MAP_H},
+      {d:p.y,        x0:ax,        y0:ay,        x1:ax+MAP_W,  y1:ay},
+      {d:MAP_H-p.y,  x0:ax,        y0:ay+MAP_H,  x1:ax+MAP_W,  y1:ay+MAP_H}
+    ];
+    for(var i=0;i<4;i++){
+      var sd=sides[i];
+      if(sd.d>=near)continue;
+      ctx.strokeStyle="rgba(251,191,36,"+(0.25+0.65*(1-sd.d/near)).toFixed(3)+")";
+      ctx.beginPath();ctx.moveTo(sd.x0,sd.y0);ctx.lineTo(sd.x1,sd.y1);ctx.stroke();
+    }
+  }
+  ctx.fillStyle="#bae6fd";
+  var corners=[[ax,ay],[ax+MAP_W,ay],[ax,ay+MAP_H],[ax+MAP_W,ay+MAP_H]];
+  for(var c=0;c<4;c++){
+    if(corners[c][0]<-20||corners[c][0]>W+20||corners[c][1]<-20||corners[c][1]>H+20)continue;
+    ctx.beginPath();ctx.arc(corners[c][0],corners[c][1],7,0,6.283);ctx.fill();
+    ctx.strokeStyle="rgba(56,189,248,.8)";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(corners[c][0],corners[c][1],12+2*Math.sin(tNow*3+c),0,6.283);ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawMinimap(camX,camY,tNow){
+  /* 左上（モード表示の下）に小さく表示。スマホでもダッシュボタンや
+     コンボ表示と重ならない位置・大きさにし、半透明で視界を塞がない。
+     自機=青い点（向き付き）、雑魚=敵の色の小点、ボス=大きく脈打つ赤、
+     回復ハート=桃色。結晶は煩雑になるため表示しない */
+  if(!G)return;
+  var size=Math.round(clamp(Math.min(W,H)*.24,78,126));
+  var x=W<560?10:16;
+  var y=W<560?184:124;
+  var maxY=H-size-(W<560?16:64);
+  if(y>maxY)y=Math.max(70,maxY);
+  var sc=size/MAP_W,i;
+  ctx.save();
+  ctx.fillStyle="rgba(2,10,28,.9)";
+  ctx.fillRect(x,y,size,size);
+  ctx.strokeStyle="rgba(96,165,250,.28)";ctx.lineWidth=1;
+  ctx.beginPath();
+  for(i=1;i<4;i++){
+    ctx.moveTo(x+size*i/4,y);ctx.lineTo(x+size*i/4,y+size);
+    ctx.moveTo(x,y+size*i/4);ctx.lineTo(x+size,y+size*i/4);
+  }
+  ctx.stroke();
+  /* いま画面に見えている範囲 */
+  ctx.strokeStyle="rgba(186,230,253,.38)";
+  ctx.strokeRect(x+clamp(camX,0,MAP_W)*sc,y+clamp(camY,0,MAP_H)*sc,
+                 Math.min(W,MAP_W)*sc,Math.min(H,MAP_H)*sc);
+  /* 回復ハート */
+  for(i=0;i<G.gems.length;i++){
+    var g=G.gems[i];if(!g.heart)continue;
+    ctx.fillStyle="#fb7185";
+    ctx.beginPath();ctx.arc(x+g.x*sc,y+g.y*sc,3.4,0,6.283);ctx.fill();
+  }
+  /* 敵（ボスは後から大きく描く） */
+  var boss=null;
+  for(i=0;i<G.enemies.length;i++){
+    var e=G.enemies[i];if(e.dead)continue;
+    if(e.type==="boss"){boss=e;continue;}
+    var d=e.type==="tank"?5:e.type==="spitter"?4:3;
+    ctx.fillStyle=e.col;
+    ctx.fillRect(x+e.x*sc-d/2,y+e.y*sc-d/2,d,d);
+  }
+  if(boss){
+    var bx=x+boss.x*sc,by=y+boss.y*sc;
+    ctx.strokeStyle="rgba(239,68,68,.75)";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(bx,by,9+2.5*Math.sin(tNow*6),0,6.283);ctx.stroke();
+    ctx.fillStyle="#ef4444";
+    ctx.beginPath();ctx.arc(bx,by,6,0,6.283);ctx.fill();
+    ctx.strokeStyle="#fff";ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.arc(bx,by,6,0,6.283);ctx.stroke();
+  }
+  /* 自機（向きの線付き） */
+  if(G.state!=="over"){
+    var px=x+G.p.x*sc,py=y+G.p.y*sc;
+    ctx.strokeStyle="#e0f2fe";ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(px,py);
+    ctx.lineTo(px+Math.cos(G.p.face)*10,py+Math.sin(G.p.face)*10);ctx.stroke();
+    ctx.fillStyle="#38bdf8";
+    ctx.beginPath();ctx.arc(px,py,4.6,0,6.283);ctx.fill();
+    ctx.strokeStyle="#fff";ctx.lineWidth=1.8;
+    ctx.beginPath();ctx.arc(px,py,4.6,0,6.283);ctx.stroke();
+  }
+  ctx.strokeStyle="rgba(96,165,250,.7)";ctx.lineWidth=1.5;
+  ctx.strokeRect(x,y,size,size);
+  ctx.font="800 9px Orbitron,monospace";
+  ctx.fillStyle="#8fc7ff";ctx.textAlign="left";
+  ctx.fillText("MAP",x+5,y+12);
+  ctx.textAlign="right";
+  ctx.fillText(String(G.enemies.length),x+size-5,y+12);
+  ctx.restore();
 }
 function draw(){
   /* 前フレームの途中で例外が出ても、変換や透明度を引きずらないよう毎回初期化する */
@@ -1776,11 +1978,16 @@ function draw(){
   ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.setLineDash([]);
   ctx.clearRect(0,0,W,H);
   var tNow=performance.now()/1000;
-  if(!G){drawBackdrop(0,0,tNow,idleStars);return;}
+  if(!G){drawBackdrop(0,0,tNow,idleStars,false);return;}
   var p=G.p;
-  var camX=p.x-W/2,camY=p.y-H/2;
+  /* カメラはアリーナの外を大きく映さないよう留める（壁際では自機が
+     画面中央からずれるが、その分「壁が近い」ことが見て分かる）。
+     画面がマップより広い場合はマップを中央に置く */
+  var camX=W>=MAP_W?(MAP_W-W)/2:clamp(p.x-W/2,0,MAP_W-W);
+  var camY=H>=MAP_H?(MAP_H-H)/2:clamp(p.y-H/2,0,MAP_H-H);
   if(G.shake>0){camX+=rand(-G.shake,G.shake);camY+=rand(-G.shake,G.shake);}
-  drawBackdrop(camX,camY,tNow,G.stars);
+  drawBackdrop(camX,camY,tNow,G.stars,true);
+  drawArenaWalls(camX,camY,tNow);
   var viewL=camX-130,viewR=camX+W+130,viewT=camY-130,viewB=camY+H+130;
 
   ctx.save();ctx.translate(-camX,-camY);
@@ -1807,8 +2014,16 @@ function draw(){
     var e=G.enemies[ei];
     if(e.x<viewL||e.x>viewR||e.y<viewT||e.y>viewB)continue;
     var espr=e.flash>0?ETYPES[e.type].sprF:ETYPES[e.type].spr;
-    var pulse=1+Math.sin(e.wob)*.04,d=espr.w*pulse;
+    var spawnK=e.spawnT>0?clamp(1-e.spawnT/.38,0,1):1;
+    var pulse=(1+Math.sin(e.wob)*.04)*(.35+.65*spawnK),d=espr.w*pulse;
+    if(spawnK<1){
+      /* 出現の予兆リング（画面内・壁際で湧いても唐突にならないように） */
+      ctx.strokeStyle=e.col;ctx.globalAlpha=.65*(1-spawnK);ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(e.x,e.y,e.r*(2.1-1.1*spawnK),0,6.283);ctx.stroke();
+      ctx.globalAlpha=1;
+    }
     ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.rot);
+    if(spawnK<1)ctx.globalAlpha=.3+.7*spawnK;
     ctx.drawImage(espr.c,-d/2,-d/2,d,d);
     ctx.restore();
     if(e.type==="dart"&&e.state===1){
@@ -1910,6 +2125,8 @@ function draw(){
   ctx.globalAlpha=1;
   ctx.restore();
 
+  drawMinimap(camX,camY,tNow);
+
   /* joystick */
   if(joy){
     ctx.save();
@@ -1986,8 +2203,8 @@ function sanitizeEntities(){
   G.texts=G.texts.filter(ok);
   G.bolts=G.bolts.filter(function(b){return !!b&&b.pts&&b.pts.length>1;});
   if(!isFinite(G.p.x)||!isFinite(G.p.y)){
-    G.p.x=isFinite(G.p.safeX)?G.p.safeX:W/2;
-    G.p.y=isFinite(G.p.safeY)?G.p.safeY:H/2;
+    G.p.x=isFinite(G.p.safeX)?G.p.safeX:MAP_W/2;
+    G.p.y=isFinite(G.p.safeY)?G.p.safeY:MAP_H/2;
   }
   grid.clear();scratch.length=0;joy=null;
 }
