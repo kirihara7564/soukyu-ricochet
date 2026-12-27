@@ -63,17 +63,17 @@
   #dashBtn:active{transform:scale(.93)}
   #hint{position:absolute;left:16px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));font-size:12px;color:rgba(191,226,255,.85);font-weight:700;line-height:1.7;background:rgba(4,18,46,.78);border:1px solid rgba(96,165,250,.3);border-radius:12px;padding:7px 12px}
   /* ---------- overlays ---------- */
-  .overlay{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(90% 80% at 50% 38%,rgba(10,42,99,.55),rgba(2,6,19,.88) 78%);z-index:5}
+  /* ---------- 結果・クリア・一時停止・レベルアップ ----------
+     タイトル画面と同じ組み方: 左の列に明朝の見出しと罫線だけを置き、
+     数値や選択肢はカードに詰めず、行として並べる */
+  .overlay{position:absolute;inset:0;display:block;padding:0;background:rgba(2,6,19,.66);z-index:5}
   .overlay[hidden]{display:none}
-  .panel{width:min(640px,100%);text-align:center;max-height:100%;overflow-y:auto;padding:34px 14px 10px;scrollbar-width:none}
+  .panel{width:min(520px,100%);height:100%;display:flex;flex-direction:column;text-align:left;
+    overflow-y:auto;scrollbar-width:none;background:rgba(4,10,24,.93);
+    border-right:1px solid rgba(96,140,190,.30);
+    padding:6.5vh 48px calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 54px}
   .panel::-webkit-scrollbar{display:none}
-  .orb{width:74px;height:74px;margin:0 auto 10px;border-radius:50%;position:relative;
-    background:radial-gradient(circle at 34% 30%,#fff 0%,#bae6fd 18%,#38bdf8 45%,#2563eb 78%,#1e3a8a 100%);
-    box-shadow:0 0 44px rgba(56,189,248,.85),0 0 110px rgba(37,99,235,.5);animation:float 2.6s ease-in-out infinite}
-  .orb::after{content:"";position:absolute;inset:-16px;border-radius:50%;border:2px dashed rgba(125,211,252,.55);animation:spin 9s linear infinite}
-  .orb::before{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:#e0f2fe;box-shadow:0 0 14px #7dd3fc;top:-22px;left:50%;margin-left:-6px;transform-origin:6px 59px;animation:spin 2.2s linear infinite;z-index:2}
-  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-  @keyframes spin{to{transform:rotate(360deg)}}
+  .panel .logoRule{margin:20px 0 14px}
   /* ---------- title screen ----------
      左にメニュー列、右にゲーム画面そのもの（結界アリーナと敵の包囲）を
      見せる。装飾は明朝のロゴと罫線だけに絞り、色は単色で置く */
@@ -170,64 +170,88 @@
     .startBtn{min-height:50px;font-size:18px}
     .titleFoot{display:none}
   }
-  .bigbtn{pointer-events:auto;cursor:pointer;border:none;border-radius:99px;padding:16px 52px;min-height:56px;
-    font-family:inherit;font-size:19px;font-weight:900;letter-spacing:.16em;color:#fff;
-    background:linear-gradient(180deg,#38bdf8,#2563eb);box-shadow:0 8px 30px rgba(37,99,235,.6),inset 0 1px 0 rgba(255,255,255,.5);
-    transition:transform .12s}
-  .bigbtn:hover{transform:translateY(-2px) scale(1.02)}
-  .bigbtn:active{transform:scale(.96)}
-  .keys{margin-top:14px;font-size:12px;color:rgba(165,216,255,.75);font-weight:700;line-height:1.9}
+  /* 出撃ボタン（タイトル画面の .startBtn と同じ形） */
+  .bigbtn{pointer-events:auto;cursor:pointer;border:none;width:100%;min-height:58px;
+    font-family:inherit;font-size:19px;font-weight:900;letter-spacing:.24em;color:#0a1a30;background:#e9eff7;
+    clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));
+    transition:background .12s,transform .08s}
+  .bigbtn:hover{background:#fff}
+  .bigbtn:active{transform:translateY(2px)}
+  /* モードで出撃ボタンの色味もタイトル画面に合わせる */
+  #goScr:has(.modeLine.hard) .bigbtn,#clearScr:has(.modeLine.hard) .bigbtn{background:#efc4b8}
+  #goScr:has(.modeLine.core) .bigbtn,#clearScr:has(.modeLine.core) .bigbtn{background:#f0d9a4}
+  .keys{margin-top:14px;padding-top:13px;border-top:1px solid rgba(120,160,205,.20);
+    font-size:12px;color:#7188a6;font-weight:500;line-height:1.8;letter-spacing:.04em}
   #modeBadge{position:absolute;top:88px;left:16px;font-family:Orbitron,monospace;font-size:11px;font-weight:800;letter-spacing:.22em;
     color:#7dd3fc;background:rgba(4,18,46,.72);border:1px solid rgba(96,165,250,.4);border-radius:99px;padding:5px 12px}
   #modeBadge.hard{color:#fda4af;border-color:rgba(251,113,133,.6);background:rgba(46,8,20,.74)}
   #modeBadge.core{color:#fde68a;border-color:rgba(245,158,11,.75);background:rgba(46,16,4,.82)}
-  .btnrow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;align-items:center}
-  .ghostbtn{pointer-events:auto;cursor:pointer;border-radius:99px;padding:15px 34px;min-height:56px;
-    font-family:inherit;font-size:16px;font-weight:900;letter-spacing:.12em;color:#cfeaff;
-    background:rgba(8,30,72,.66);border:1.5px solid rgba(96,165,250,.55);transition:transform .12s}
-  .ghostbtn:hover{transform:translateY(-2px)}
-  .ghostbtn:active{transform:scale(.96)}
-  .modeLine{font-family:Orbitron,monospace;font-size:13px;font-weight:800;letter-spacing:.3em;color:#7dd3fc;margin-top:2px}
-  .modeLine.hard{color:#fda4af}
-  .modeLine.core{color:#fbbf24}
-  #clearTitle{color:#fff;text-shadow:0 0 26px rgba(251,191,36,.85)}
-  .clearSub{color:#fde68a;font-weight:900;letter-spacing:.22em;font-size:14px;margin:6px 0 0}
+  .btnrow{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:26px}
+  /* 副ボタンはタイトル画面のモード行と同じ、罫線のメニュー行 */
+  .ghostbtn{pointer-events:auto;cursor:pointer;width:100%;min-height:52px;text-align:left;
+    display:flex;align-items:center;gap:12px;padding:12px 12px 11px 10px;
+    font-family:inherit;font-size:16px;font-weight:900;letter-spacing:.1em;color:#a9bcd4;
+    background:transparent;border:none;border-bottom:1px solid rgba(120,160,205,.28);border-radius:0;
+    transition:background .12s,color .12s,transform .12s}
+  .ghostbtn::before{content:"";width:0;height:0;flex:none;
+    border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:9px solid currentColor;
+    opacity:0;transform:translateX(-5px);transition:opacity .12s,transform .12s}
+  .ghostbtn:hover{color:#e8eef7;background:rgba(140,180,230,.08)}
+  .ghostbtn:hover::before{opacity:.45;transform:none}
+  .ghostbtn:active{transform:scale(.99)}
+  .bigbtn:focus-visible,.ghostbtn:focus-visible,.card:focus-visible{outline:2px solid #e8eef7;outline-offset:2px}
+  .modeLine{font-size:12px;font-weight:700;letter-spacing:.32em;color:#7fa0c2;margin:0 0 12px}
+  .modeLine.hard{color:#d69a8d}
+  .modeLine.core{color:#d3af6d}
+  .clearSub{color:#d3af6d;font-weight:700;letter-spacing:.22em;font-size:13px;margin:10px 0 0}
   kbd{background:rgba(147,197,253,.16);border:1px solid rgba(147,197,253,.45);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font-family:Orbitron,monospace;font-size:11px;color:#e0f2fe}
-  /* level up */
-  #lvTitle{font-size:clamp(26px,6vw,38px);font-weight:900;letter-spacing:.18em;color:#fff;text-shadow:0 0 22px rgba(56,189,248,.9);margin:0}
-  #lvSub{color:#a5d8ff;font-weight:700;margin:6px 0 18px;font-size:14px;letter-spacing:.1em}
-  #cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-  #cards[data-count="1"]{grid-template-columns:minmax(0,330px);justify-content:center}
-  #cards[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .card{cursor:pointer;text-align:left;font-family:inherit;color:#eaf6ff;border-radius:20px;padding:18px 16px 15px;min-height:168px;
-    background:linear-gradient(165deg,rgba(23,62,138,.92),rgba(6,22,56,.95));border:1.5px solid rgba(96,165,250,.5);
-    box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .14s,border-color .14s,box-shadow .14s;position:relative}
-  .card:hover,.card:focus-visible{transform:translateY(-5px);border-color:#7dd3fc;box-shadow:0 16px 36px rgba(37,99,235,.5);outline:none}
-  .card:active{transform:scale(.97)}
-  .card .ic{font-size:34px;line-height:1;margin-bottom:10px;filter:drop-shadow(0 0 10px rgba(125,211,252,.8))}
-  .card .nm{font-size:17px;font-weight:900;letter-spacing:.04em;line-height:1.35}
-  .card .ds{font-size:13px;color:#b9ddff;line-height:1.65;margin-top:6px;font-weight:500}
-  .card .pips{margin-top:11px;font-size:11px;letter-spacing:3px;color:#38bdf8}
-  .card .pips .off{color:rgba(147,197,253,.28)}
-  .card .num{position:absolute;top:10px;right:12px;font-family:Orbitron,monospace;font-size:11px;color:rgba(165,216,255,.6);border:1px solid rgba(147,197,253,.4);border-radius:6px;padding:1px 6px}
-  .card.rare{border-color:rgba(251,191,36,.75);background:linear-gradient(165deg,rgba(92,64,10,.85),rgba(30,24,6,.95))}
-  .card.rare .nm{color:#fde68a}
-  /* game over */
-  #goTitle,#clearTitle{font-size:clamp(32px,8vw,50px);font-weight:900;letter-spacing:.14em;margin:0;color:#fff;text-shadow:0 0 24px rgba(59,130,246,.8)}
-  #goRank,#clearRank{font-family:Orbitron,monospace;font-size:64px;font-weight:800;line-height:1.1;color:#fbbf24;text-shadow:0 0 30px rgba(251,191,36,.65)}
-  #goRank small,#clearRank small{font-size:15px;color:#a5d8ff;letter-spacing:.3em;display:block;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900}
-  .results{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px auto 22px;max-width:560px}
-  .results div{flex:1 1 104px;background:rgba(8,30,72,.66);border:1px solid rgba(96,165,250,.32);border-radius:16px;padding:11px 6px}
-  .results .k{font-size:10px;letter-spacing:.2em;color:#8fc7ff;font-weight:700}
-  .results .v{font-family:Orbitron,monospace;font-size:23px;font-weight:800;color:#fff}
-  #newBest,#cNewBest{display:none;color:#fde68a;font-weight:900;letter-spacing:.14em;margin-top:8px;animation:float 1.6s ease-in-out infinite}
+  /* level up / pause */
+  #lvTitle,#pauseTitle{margin:0;font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;
+    font-size:clamp(34px,7vw,46px);font-weight:800;letter-spacing:.1em;line-height:1.15;
+    color:#f0f3f8;text-shadow:4px 4px 0 #0c2a4e}
+  #lvSub,.pauseSub{color:#c2d1e4;font-weight:500;margin:0;font-size:14px;letter-spacing:.05em;line-height:1.7}
+  #cards{border-top:1px solid rgba(120,160,205,.28);margin-top:26px}
+  .card{cursor:pointer;width:100%;text-align:left;font-family:inherit;color:#e8eef7;
+    display:grid;grid-template-columns:38px 1fr auto;column-gap:12px;align-items:baseline;
+    background:transparent;border:none;border-bottom:1px solid rgba(120,160,205,.28);border-radius:0;
+    padding:16px 12px 15px 10px;transition:background .12s,transform .12s}
+  .card:hover{background:rgba(140,180,230,.08);transform:translateX(4px)}
+  .card:active{transform:translateX(4px) scale(.99)}
+  .card .ic{grid-column:1;grid-row:1/span 3;font-size:24px;line-height:1.3;color:#a9cbe9;text-align:center}
+  .card .nm{grid-column:2;grid-row:1;font-size:17px;font-weight:900;letter-spacing:.05em;line-height:1.4}
+  .card .ds{grid-column:2;font-size:13px;color:#7f95b0;line-height:1.65;margin-top:3px;font-weight:500}
+  .card .pips{grid-column:2;margin-top:7px;font-size:9px;letter-spacing:3px;color:#5da9e6}
+  .card .pips:empty{display:none}
+  .card .pips .off{color:rgba(120,160,205,.30)}
+  .card .num{grid-column:3;grid-row:1;font-size:11px;font-weight:700;letter-spacing:.14em;color:#6d84a1}
+  .card.rare .nm{color:#d3af6d}
+  .card.rare .ic,.card.rare .num{color:#d3af6d}
+  .pauseBtns{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:26px}
+  /* game over / clear */
+  #goTitle,#clearTitle{margin:0;font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;
+    font-size:clamp(42px,min(9vw,11vh),64px);font-weight:800;letter-spacing:.08em;line-height:1.12;
+    color:#f0f3f8;text-shadow:5px 5px 0 #0c2a4e}
+  #goRank,#clearRank{display:flex;align-items:baseline;gap:18px;margin-top:8px}
+  #goRank small,#clearRank small{font-size:11px;color:#7fa0c2;letter-spacing:.34em;font-weight:700}
+  #rankCh,#cRankCh{font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;
+    font-size:clamp(76px,min(18vw,16vh),118px);font-weight:800;line-height:1;
+    color:#f0f3f8;text-shadow:6px 6px 0 #0c2a4e}
+  /* 数値は帳簿のように、罫線の行で見せる */
+  .results{border-top:1px solid rgba(120,160,205,.28);margin-top:20px}
+  .results>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;
+    padding:10px 2px 9px;border-bottom:1px solid rgba(120,160,205,.28)}
+  .results .k{font-size:11px;letter-spacing:.24em;color:#7f95b0;font-weight:700}
+  .results .v{font-family:Orbitron,monospace;font-size:24px;font-weight:800;color:#f0f3f8;line-height:1.15}
+  .results>div:first-child{padding:13px 2px 11px}
+  .results>div:first-child .v{font-size:36px}
+  #newBest,#cNewBest{display:none;color:#d3af6d;font-weight:900;letter-spacing:.18em;font-size:13px;margin-top:14px}
+  #newBest::before,#cNewBest::before{content:"◆";font-size:9px;margin-right:10px;vertical-align:2px}
   #vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 140px rgba(0,0,10,.75);z-index:2}
   #hurt{position:absolute;inset:0;pointer-events:none;background:radial-gradient(80% 80% at 50% 50%,transparent 55%,rgba(220,38,38,.5));opacity:0;z-index:3}
   @media (max-width:560px){
-    #cards,#cards[data-count="1"],#cards[data-count="2"]{grid-template-columns:1fr;gap:10px}
-    .card{min-height:0;display:grid;grid-template-columns:52px 1fr;column-gap:6px;padding:14px}
-    .card .ic{grid-row:span 3;font-size:32px;margin:2px 0 0;text-align:center}
-    .card .pips{margin-top:5px}
+    .card{grid-template-columns:32px 1fr auto;padding:14px 8px 13px 6px}
+    .card .ic{font-size:21px}
+    .card .nm{font-size:16px}
     #topbar{left:8px;right:8px;gap:7px;flex-wrap:wrap}
     .stat{min-width:52px;padding:6px 8px}.stat .v{font-size:15px}
     #statTime{order:5}#statScore{order:6}
@@ -241,14 +265,30 @@
     #combo{top:78px}
     #modeBadge{top:150px;left:8px}
     #banner{padding-left:110px}
-    .bigbtn{padding:15px 38px}
-    .ghostbtn{padding:14px 26px}
   }
-  @media (max-height:720px){
-    .panel{padding-top:14px}
-    .orb{width:52px;height:52px;margin-bottom:6px}
+  @media (max-width:700px){
+    .panel{width:100%;border-right:none;
+      padding:30px 22px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .panel .logoRule{margin:16px 0 12px}
+    #goTitle,#clearTitle{text-shadow:4px 4px 0 #0c2a4e}
+    #rankCh,#cRankCh{text-shadow:5px 5px 0 #0c2a4e}
+    .results>div{padding:8px 2px 7px}
+    .results .v{font-size:21px}
+    .results>div:first-child .v{font-size:31px}
+    .btnrow,.pauseBtns{padding-top:20px}
   }
-  @media (prefers-reduced-motion:reduce){.orb,.orb::after,.orb::before,#newBest{animation:none}}
+  @media (max-height:640px){
+    .panel{padding-top:18px}
+    #goTitle,#clearTitle{font-size:36px}
+    #rankCh,#cRankCh{font-size:64px}
+    .results{margin-top:12px}
+    .results>div{padding:6px 2px 5px}
+    .results .v{font-size:19px}
+    .results>div:first-child .v{font-size:26px}
+    .bigbtn{min-height:50px;font-size:17px}
+    .ghostbtn{min-height:46px}
+    .keys{display:none}
+  }
 </style>
 </head>
 <body>
@@ -323,6 +363,7 @@
   <div class="overlay" id="lvScr" hidden>
     <div class="panel">
       <p id="lvTitle">LEVEL UP</p>
+      <div class="logoRule"><span class="dia" aria-hidden="true"></span></div>
       <p id="lvSub">強化をひとつ選んでください</p>
       <div id="cards"></div>
     </div>
@@ -331,21 +372,25 @@
   <!-- pause -->
   <div class="overlay" id="pauseScr" hidden>
     <div class="panel">
-      <p id="lvTitle" style="font-size:34px">一時停止中</p>
-      <p id="lvSub">ひと息ついて、作戦を練り直しましょう</p>
-      <button class="bigbtn" id="resumeBtn">再開する</button>
-      <div class="keys"><button class="iconbtn" id="quitBtn" style="width:auto;padding:0 22px;font-size:14px;font-weight:900;pointer-events:auto">タイトルへ戻る</button></div>
-      <div class="pauseGuideRow"><a class="guideLink" href="https://muse.ai/s/gong-lue-saito-fy7fvn5wxje1/R9wK_s4EqeIKl2esq07fCu4Z0SxigoDwCNctduGecBo" target="_blank" rel="noopener">攻略サイトを開く<span class="ext" aria-hidden="true">↗</span></a></div>
+      <p id="pauseTitle">一時停止中</p>
+      <div class="logoRule"><span class="dia" aria-hidden="true"></span></div>
+      <p class="pauseSub">ひと息ついて、作戦を練り直しましょう</p>
+      <div class="pauseBtns">
+        <button class="bigbtn" id="resumeBtn">再開する</button>
+        <button class="ghostbtn" id="quitBtn">タイトルへ戻る</button>
+        <div class="pauseGuideRow"><a class="guideLink" href="https://muse.ai/s/gong-lue-saito-fy7fvn5wxje1/R9wK_s4EqeIKl2esq07fCu4Z0SxigoDwCNctduGecBo" target="_blank" rel="noopener">攻略サイトを開く<span class="ext" aria-hidden="true">↗</span></a></div>
+      </div>
     </div>
   </div>
 
   <!-- game over -->
   <div class="overlay" id="goScr" hidden>
     <div class="panel">
-      <p id="goTitle">光核、消滅</p>
       <div class="modeLine" id="rModeLine">NORMAL MODE</div>
+      <p id="goTitle">光核、消滅</p>
+      <div class="logoRule"><span class="dia" aria-hidden="true"></span></div>
       <div id="goRank"><small>RANK</small><span id="rankCh">C</span></div>
-      <div id="newBest">★ 自己ベスト更新 ★</div>
+      <div id="newBest">自己ベスト更新</div>
       <div class="results">
         <div><div class="k">SCORE</div><div class="v" id="rScore">0</div></div>
         <div><div class="k">TIME</div><div class="v" id="rTime">0:00</div></div>
@@ -364,12 +409,12 @@
   <!-- game clear (level 99) -->
   <div class="overlay" id="clearScr" hidden>
     <div class="panel">
-      <div class="orb" aria-hidden="true"></div>
+      <div class="modeLine" id="cModeLine">NORMAL MODE</div>
       <p id="clearTitle">カンスト達成</p>
       <p class="clearSub">GAME CLEAR ― レベル99到達</p>
-      <div class="modeLine" id="cModeLine">NORMAL MODE</div>
+      <div class="logoRule"><span class="dia" aria-hidden="true"></span></div>
       <div id="clearRank"><small>RANK</small><span id="cRankCh">S</span></div>
-      <div id="cNewBest">★ 自己ベスト更新 ★</div>
+      <div id="cNewBest">自己ベスト更新</div>
       <div class="results">
         <div><div class="k">SCORE</div><div class="v" id="cScore">0</div></div>
         <div><div class="k">TIME</div><div class="v" id="cTime">0:00</div></div>
