@@ -118,7 +118,7 @@
   .modeBtn.sel .mbest{color:rgba(255,255,255,.85)}
   .modeBtn.sel .mk{opacity:1;transform:none}
   .modeBtn:active{transform:translateX(6px) scale(.99)}
-  .modeBtn:focus-visible,.startBtn:focus-visible,#titleSoundBtn:focus-visible{outline:2px solid #e8eef7;outline-offset:2px}
+  .modeBtn:focus-visible,.startBtn:focus-visible,#titleSoundBtn:focus-visible,.guideLink:focus-visible{outline:2px solid #e8eef7;outline-offset:2px}
   .startBtn{width:100%;min-height:58px;border:none;cursor:pointer;font-family:inherit;
     font-size:20px;font-weight:900;letter-spacing:.24em;color:#0a1a30;background:#e9eff7;
     clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));
@@ -127,10 +127,19 @@
   .startBtn:active{transform:translateY(2px)}
   .startBtn.hard{background:#efc4b8}
   .startBtn.core{background:#f0d9a4}
-  .soundRow{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+  .soundRow{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:8px}
   #titleSoundBtn{background:none;border:none;padding:8px 2px;cursor:pointer;font-family:inherit;
     font-size:13px;font-weight:700;letter-spacing:.16em;color:#93a9c4}
   #titleSoundBtn:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+  /* 攻略サイトへの外部リンク。ボタン化せず、罫線メニューの一項目として置く */
+  .guideLink{display:inline-block;padding:8px 2px 6px;touch-action:manipulation;
+    font-size:13px;font-weight:700;letter-spacing:.16em;color:#a9cbe9;text-decoration:none;
+    border-bottom:1px solid rgba(120,160,205,.45)}
+  .guideLink .ext{font-size:11px;color:#6d84a1;margin-left:5px}
+  .guideLink:hover{color:#fff;border-bottom-color:#e8eef7}
+  .guideLink:hover .ext{color:#c2d1e4}
+  .pauseGuideRow{margin-top:14px}
+  .pauseGuideRow .guideLink{font-size:14px}
   .keyHint{font-size:11px;color:#5f7592;letter-spacing:.08em}
   .titleFoot{margin-top:14px;padding-top:13px;border-top:1px solid rgba(120,160,205,.20);
     font-size:12px;line-height:1.8;color:#7188a6;letter-spacing:.04em}
@@ -302,6 +311,7 @@
         <button class="startBtn" id="startBtn">ノーマルで出撃</button>
         <div class="soundRow">
           <button id="titleSoundBtn" aria-label="音のオンオフ">音　ON</button>
+          <a class="guideLink" href="https://muse.ai/s/gong-lue-saito-fy7fvn5wxje1/R9wK_s4EqeIKl2esq07fCu4Z0SxigoDwCNctduGecBo" target="_blank" rel="noopener">攻略サイト<span class="ext" aria-hidden="true">↗</span></a>
           <span class="keyHint">↑↓ 選択　Enter 出撃</span>
         </div>
         <div class="titleFoot">ドラッグ／WASDで移動　SPACE／右下ボタンでダッシュ<br>攻撃は自動。青い結晶を集めて強化を選ぶ</div>
@@ -325,6 +335,7 @@
       <p id="lvSub">ひと息ついて、作戦を練り直しましょう</p>
       <button class="bigbtn" id="resumeBtn">再開する</button>
       <div class="keys"><button class="iconbtn" id="quitBtn" style="width:auto;padding:0 22px;font-size:14px;font-weight:900;pointer-events:auto">タイトルへ戻る</button></div>
+      <div class="pauseGuideRow"><a class="guideLink" href="https://muse.ai/s/gong-lue-saito-fy7fvn5wxje1/R9wK_s4EqeIKl2esq07fCu4Z0SxigoDwCNctduGecBo" target="_blank" rel="noopener">攻略サイトを開く<span class="ext" aria-hidden="true">↗</span></a></div>
     </div>
   </div>
 
@@ -1512,9 +1523,10 @@ window.addEventListener("keydown",function(e){
     idx=(idx+(k==="arrowdown"?1:order.length-1))%order.length;
     selectMode(order[idx]);SFX.ui();
   }
-  if(k==="enter"&&!G)startGame();
-  else if(k==="enter"&&G&&G.state==="over"&&!el.goScr.hidden)retrySameMode();
-  else if(k==="enter"&&G&&G.state==="clear"&&!el.clearScr.hidden)toTitle();
+  var onLink=e.target&&e.target.closest&&e.target.closest("a");
+  if(k==="enter"&&!onLink&&!G)startGame();
+  else if(k==="enter"&&!onLink&&G&&G.state==="over"&&!el.goScr.hidden)retrySameMode();
+  else if(k==="enter"&&!onLink&&G&&G.state==="clear"&&!el.clearScr.hidden)toTitle();
 });
 window.addEventListener("keyup",function(e){keys[e.key.toLowerCase()]=false});
 document.addEventListener("visibilitychange",function(){
