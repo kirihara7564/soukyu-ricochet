@@ -16,10 +16,11 @@
     margin:0;overflow:hidden;background:#030816;color:#eaf6ff;
     font-family:"Zen Kaku Gothic New",system-ui,sans-serif;
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
-    user-select:none;-webkit-user-select:none;touch-action:none;
+    user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none;
   }
   #wrap{position:relative;width:100%;height:100%;height:100dvh;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0a2a63 0%,#051638 42%,#020613 100%)}
-  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  button{touch-action:manipulation;-webkit-touch-callout:none}
   /* ---------- HUD ---------- */
   #hud{position:absolute;inset:0;pointer-events:none;display:none}
   #hud.on{display:block}
@@ -270,8 +271,13 @@ function swapRemove(arr,i){var last=arr.length-1;if(i!==last)arr[i]=arr[last];ar
 /* ---------- audio (synth, throttled) ---------- */
 var AC=null,soundOn=true,lastShootSnd=0,activeVoices=0,noiseBuf=null,lastSfx={};
 function audio(){
-  if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
-  if(AC&&AC.state==="suspended")AC.resume();
+  /* 音声まわりで例外が出てもゲーム本体を止めないよう、ここで握りつぶす */
+  try{
+    if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC&&(AC.state==="suspended"||AC.state==="interrupted")){
+      var pr=AC.resume();if(pr&&pr.catch)pr.catch(function(){});
+    }
+  }catch(e){AC=null;}
   return AC;
 }
 function sfxReady(name,ms){ /* rate-limit identical effects in a crowd */
@@ -280,30 +286,35 @@ function sfxReady(name,ms){ /* rate-limit identical effects in a crowd */
   lastSfx[name]=n;return true;
 }
 function tone(f0,f1,dur,type,vol,delay){
-  if(!soundOn||activeVoices>14)return;var ac=audio();if(!ac)return;
-  var t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();
-  o.type=type||"sine";o.frequency.setValueAtTime(f0,t);
-  o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
-  g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  o.connect(g);g.connect(ac.destination);
-  activeVoices++;o.onended=function(){activeVoices--};
-  o.start(t);o.stop(t+dur+.02);
+  if(!soundOn||activeVoices>14||!isFinite(f0)||!isFinite(f1))return;
+  var ac=audio();if(!ac)return;
+  try{
+    var t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();
+    o.type=type||"sine";o.frequency.setValueAtTime(Math.max(30,f0),t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+    g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g);g.connect(ac.destination);
+    activeVoices++;o.onended=function(){activeVoices=Math.max(0,activeVoices-1)};
+    o.start(t);o.stop(t+dur+.02);
+  }catch(e){}
 }
 function noiseBurst(dur,vol,freq){
   if(!soundOn||activeVoices>14)return;var ac=audio();if(!ac)return;
-  if(!noiseBuf){ /* one shared noise buffer instead of allocating per burst */
-    noiseBuf=ac.createBuffer(1,Math.floor(ac.sampleRate*.5),ac.sampleRate);
-    var d=noiseBuf.getChannelData(0);
-    for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  }
-  var t=ac.currentTime,src=ac.createBufferSource();src.buffer=noiseBuf;
-  src.playbackRate.value=rand(.85,1.15);
-  var f=ac.createBiquadFilter();f.type="lowpass";f.frequency.value=freq||1200;
-  var g=ac.createGain();
-  g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  src.connect(f);f.connect(g);g.connect(ac.destination);
-  activeVoices++;src.onended=function(){activeVoices--};
-  src.start(t,rand(0,.2));src.stop(t+dur+.02);
+  try{
+    if(!noiseBuf){ /* one shared noise buffer instead of allocating per burst */
+      noiseBuf=ac.createBuffer(1,Math.max(1,Math.floor(ac.sampleRate*.5)),ac.sampleRate);
+      var d=noiseBuf.getChannelData(0);
+      for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    }
+    var t=ac.currentTime,src=ac.createBufferSource();src.buffer=noiseBuf;
+    src.playbackRate.value=rand(.85,1.15);
+    var f=ac.createBiquadFilter();f.type="lowpass";f.frequency.value=freq||1200;
+    var g=ac.createGain();
+    g.gain.setValueAtTime(vol||.15,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    src.connect(f);f.connect(g);g.connect(ac.destination);
+    activeVoices++;src.onended=function(){activeVoices=Math.max(0,activeVoices-1)};
+    src.start(t,rand(0,.2));src.stop(t+dur+.02);
+  }catch(e){}
 }
 var SFX={
   shoot:function(){var n=performance.now();if(n-lastShootSnd<90)return;lastShootSnd=n;tone(rand(880,980),420,.09,"square",.025)},
@@ -443,7 +454,7 @@ var idleStars=makeStars();
 /* ---------- game state ---------- */
 var G=null,best=0;
 var keys={},joy=null;
-var ENEMY_CAP=150,ENEMY_HARD=185,GEM_CAP=130,EBULLET_CAP=240;
+var ENEMY_CAP=150,ENEMY_HARD=185,GEM_CAP=130,EBULLET_CAP=240,BULLET_CAP=240;
 
 var UPGRADES=[
  {id:"dmg",  ic:"◆",nm:"蒼弾強化",   ds:"弾の威力 +35%",max:8,apply:function(p){p.dmg*=1.35}},
@@ -534,9 +545,11 @@ function spawnPos(){
   return {x:G.p.x+Math.cos(ang)*d,y:G.p.y+Math.sin(ang)*d};
 }
 function spawnEnemy(type,x,y){
-  if(type!=="boss"&&G.enemies.length>=ENEMY_HARD)return null;
+  if(!ETYPES[type])return null;
+  /* ボスも含め総数に天井を設ける（通常プレイでは届かない値） */
+  if(G.enemies.length>=(type==="boss"?ENEMY_HARD+8:ENEMY_HARD))return null;
   var b=ETYPES[type],scale=1+G.t/75;
-  if(x===undefined){var pos=spawnPos();x=pos.x;y=pos.y;}
+  if(x===undefined||!isFinite(x)||!isFinite(y)){var pos=spawnPos();x=pos.x;y=pos.y;}
   var e={type:type,x:x,y:y,r:b.r,
     hp:b.hp*scale*(type==="boss"?1+G.t/140:1),
     sp:b.sp*rand(.88,1.12)*(1+Math.min(.45,G.t/420)),
@@ -576,10 +589,17 @@ function runEvent(){
   SFX.warn();
 }
 function dropGem(x,y,val){
+  if(!isFinite(x)||!isFinite(y)||!isFinite(val)||val<=0)return;
   if(G.gems.length>=GEM_CAP){
-    /* merge into an existing gem so XP is kept but the count stays bounded */
-    var g=G.gems[(Math.random()*G.gems.length)|0];
-    if(!g.heart){g.val+=val;if(g.val>=5)g.r=9;return;}
+    /* merge into an existing gem so XP is kept but the count stays bounded.
+       ランダムに選んだ結晶が回復ハートだと上限を超えて増え続けてしまうため、
+       ハートでない結晶を探して合算し、無ければ合算先なしとして捨てる */
+    var start=(Math.random()*G.gems.length)|0;
+    for(var i=0;i<G.gems.length;i++){
+      var g=G.gems[(start+i)%G.gems.length];
+      if(!g.heart){g.val+=val;if(g.val>=5)g.r=9;return;}
+    }
+    return;
   }
   G.gems.push({x:x,y:y,vx:rand(-50,50),vy:rand(-50,50),val:val,r:val>=5?9:6,t:rand(0,6.28),heart:false});
 }
@@ -607,7 +627,7 @@ function killEnemy(e){
 }
 function hurtPlayer(dmg){
   var p=G.p;
-  if(p.invuln>0||p.dashT>0)return;
+  if(G.state!=="play"||p.invuln>0||p.dashT>0||!isFinite(dmg))return;
   p.hp-=dmg;p.invuln=.65;G.shake=Math.max(G.shake,9);
   G.combo=0;G.comboT=0;
   el.hurt.style.opacity=1;setTimeout(function(){el.hurt.style.opacity=0},130);
@@ -615,13 +635,23 @@ function hurtPlayer(dmg){
   if(p.hp<=0){p.hp=0;gameOver();}
 }
 function gainXp(v){
+  if(!isFinite(v)||v<=0)return;
   var p=G.p;p.xp+=v;
-  while(p.xp>=p.xpNeed){p.xp-=p.xpNeed;p.lv++;p.xpNeed=Math.round(6+p.lv*4.2);G.pendingLevels++;}
+  if(!isFinite(p.xpNeed)||p.xpNeed<=0)p.xpNeed=Math.round(6+p.lv*4.2);
+  /* 合算結晶で経験値が跳ねても1フレームで回り切らないよう反復に上限を置く。
+     上限に達した分は xp に残り、次の獲得時に続きが処理される */
+  var guard=0;
+  while(p.xp>=p.xpNeed&&guard++<400){
+    p.xp-=p.xpNeed;p.lv++;p.xpNeed=Math.round(6+p.lv*4.2);G.pendingLevels++;
+  }
   if(G.pendingLevels>0&&G.state==="play")openLevelUp();
 }
 
 /* ---------- level up UI ---------- */
+var choosingUpgrade=false; /* 連打・二重タップで同じ選択が2回処理されるのを防ぐ */
 function openLevelUp(){
+  if(!G)return;
+  choosingUpgrade=false;
   var pool=UPGRADES.filter(function(u){return (G.p.up[u.id]||0)<u.max&&u.id!=="heal"});
   if(G.p.hp<G.p.maxHp*.55)pool.push(UPGRADES[UPGRADES.length-1]);
   if(pool.length===0){
@@ -658,9 +688,11 @@ function openLevelUp(){
   el.lvScr.hidden=false;
 }
 function chooseUpgrade(u){
+  if(!G||G.state!=="level"||choosingUpgrade)return;
+  choosingUpgrade=true;
   var p=G.p;p.up[u.id]=(p.up[u.id]||0)+1;u.apply(p);SFX.pick();
   floatText(p.x,p.y-34,u.nm+"!","#7dd3fc",19,true);
-  G.pendingLevels--;
+  G.pendingLevels=Math.max(0,G.pendingLevels-1);
   if(G.pendingLevels>0){openLevelUp();return;}
   el.lvScr.hidden=true;G.state="play";
 }
@@ -668,42 +700,53 @@ function chooseUpgrade(u){
 /* ---------- flow ---------- */
 function startGame(){
   audio();G=newGame();
+  joy=null;keys={};choosingUpgrade=false;updateErrors=0;
   el.startScr.hidden=true;el.goScr.hidden=true;el.lvScr.hidden=true;el.pauseScr.hidden=true;
   el.hud.classList.add("on");el.dashBtn.classList.add("on");
   hudCache={};
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   banner("出撃","影の群れが迫っている");
   updateHud();
 }
+function showGameOver(){
+  /* 何度呼ばれても同じ結果画面を出すだけ（タイマーが失われても後から呼べる） */
+  if(!G||G.state!=="over"||!el.goScr.hidden)return;
+  var s=G.score;
+  el.rankCh.textContent=s>=26000?"S":s>=15000?"A":s>=8000?"B":s>=3500?"C":"D";
+  el.rankCh.style.color=s>=15000?"#fbbf24":s>=8000?"#7dd3fc":"#cbd5e1";
+  el.rScore.textContent=s.toLocaleString();
+  el.rTime.textContent=fmtTime(G.t);
+  el.rKills.textContent=G.kills;
+  el.rLv.textContent=G.p.lv;
+  el.rBest.textContent=best.toLocaleString();
+  el.newBest.style.display=G.isBest&&s>0?"block":"none";
+  el.goScr.hidden=false;el.dashBtn.classList.remove("on");
+}
 function gameOver(){
-  G.state="over";SFX.boom(true);G.shake=22;
+  if(!G||G.state==="over")return;
+  G.state="over";G.overAt=performance.now();joy=null;
+  SFX.boom(true);G.shake=22;
   burst(G.p.x,G.p.y,"#7dd3fc",110,480,1.3,5);burst(G.p.x,G.p.y,"#ffffff",50,300,1,3);
-  var isBest=G.score>best;if(isBest)best=G.score;
-  setTimeout(function(){
-    if(!G||G.state!=="over")return;
-    var s=G.score;
-    el.rankCh.textContent=s>=26000?"S":s>=15000?"A":s>=8000?"B":s>=3500?"C":"D";
-    el.rankCh.style.color=s>=15000?"#fbbf24":s>=8000?"#7dd3fc":"#cbd5e1";
-    el.rScore.textContent=s.toLocaleString();
-    el.rTime.textContent=fmtTime(G.t);
-    el.rKills.textContent=G.kills;
-    el.rLv.textContent=G.p.lv;
-    el.rBest.textContent=best.toLocaleString();
-    el.newBest.style.display=isBest&&s>0?"block":"none";
-    el.goScr.hidden=false;el.dashBtn.classList.remove("on");
-  },1150);
+  G.isBest=G.score>best;if(G.isBest)best=G.score;
+  setTimeout(showGameOver,1150);
 }
 function togglePause(force){
   if(!G)return;
-  if(G.state==="play"){G.state="pause";el.pauseScr.hidden=false;}
-  else if(G.state==="pause"&&!force){G.state="play";el.pauseScr.hidden=true;}
+  if(G.state==="play"){G.state="pause";joy=null;keys={};el.pauseScr.hidden=false;}
+  else if(G.state==="pause"&&!force){
+    G.state="play";el.pauseScr.hidden=true;
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  }
 }
 $("startBtn").addEventListener("click",startGame);
 $("retryBtn").addEventListener("click",startGame);
 $("resumeBtn").addEventListener("click",function(){togglePause()});
 $("pauseBtn").addEventListener("click",function(){audio();togglePause()});
 $("quitBtn").addEventListener("click",function(){
-  G=null;el.pauseScr.hidden=true;el.hud.classList.remove("on");
+  G=null;joy=null;keys={};
+  el.pauseScr.hidden=true;el.hud.classList.remove("on");
   el.dashBtn.classList.remove("on");el.startScr.hidden=false;
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 });
 $("soundBtn").addEventListener("click",function(){
   soundOn=!soundOn;this.textContent=soundOn?"♪":"✕";this.style.opacity=soundOn?1:.5;if(soundOn)SFX.pick();
@@ -722,8 +765,13 @@ window.addEventListener("keydown",function(e){
 });
 window.addEventListener("keyup",function(e){keys[e.key.toLowerCase()]=false});
 document.addEventListener("visibilitychange",function(){
+  joy=null;keys={};
   if(document.hidden&&G&&G.state==="play")togglePause(true);
+  if(!document.hidden)resetFrameClock(); /* 復帰直後の巨大なdtで処理が跳ねないように */
 });
+window.addEventListener("blur",function(){joy=null;keys={};});
+window.addEventListener("pageshow",function(){resetFrameClock();});
+document.addEventListener("contextmenu",function(e){e.preventDefault();});
 function tryDash(){
   if(!G||G.state!=="play")return;var p=G.p;
   if(p.dashCd>0||p.dashT>0)return;
@@ -737,13 +785,19 @@ el.dashBtn.addEventListener("pointerdown",function(e){
 });
 cv.addEventListener("pointerdown",function(e){
   audio();
-  if(!G||G.state!=="play")return;
+  if(!G||G.state!=="play"||joy)return; /* 2本目の指でジョイスティックを奪わない */
   joy={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY};
-  cv.setPointerCapture(e.pointerId);
+  try{cv.setPointerCapture(e.pointerId);}catch(err){}
 });
-cv.addEventListener("pointermove",function(e){if(joy&&e.pointerId===joy.id){joy.x=e.clientX;joy.y=e.clientY}});
+cv.addEventListener("pointermove",function(e){
+  if(joy&&e.pointerId===joy.id&&isFinite(e.clientX)&&isFinite(e.clientY)){
+    joy.x=e.clientX;joy.y=e.clientY;
+  }
+});
 function endJoy(e){if(joy&&e.pointerId===joy.id)joy=null}
 cv.addEventListener("pointerup",endJoy);cv.addEventListener("pointercancel",endJoy);
+window.addEventListener("pointerup",endJoy);
+window.addEventListener("pointercancel",endJoy);
 cv.addEventListener("dblclick",function(){tryDash()});
 function moveVec(){
   var x=0,y=0;
@@ -761,7 +815,14 @@ function moveVec(){
 
 /* ---------- update ---------- */
 function update(dt){
+  if(!isFinite(dt)||dt<0)dt=0;
+  if(dt>.05)dt=.05; /* 復帰直後などにdtが跳ねても1フレームの処理量を暴走させない */
   var p=G.p;G.t+=dt;
+  if(!isFinite(p.x)||!isFinite(p.y)){
+    /* 座標が壊れるとカメラごと消えて固まったように見えるため、直前の正常位置へ戻す */
+    p.x=isFinite(p.safeX)?p.safeX:W/2;
+    p.y=isFinite(p.safeY)?p.safeY:H/2;
+  }else{p.safeX=p.x;p.safeY=p.y;}
   /* spawning (bounded so late game stays playable) */
   G.spawnT-=dt;
   if(G.spawnT<=0){
@@ -788,7 +849,9 @@ function update(dt){
   /* trail particles at a fixed rate, not per rendered frame */
   if(mv.x||mv.y||p.dashT>0){
     p.trailAcc+=dt;
-    while(p.trailAcc>1/60){
+    if(!isFinite(p.trailAcc)||p.trailAcc>.25)p.trailAcc=0;
+    var trailGuard=0;
+    while(p.trailAcc>1/60&&trailGuard++<8){
       p.trailAcc-=1/60;
       if(p.dashT>0)spawnPart(p.x,p.y,rand(-30,30),rand(-30,30),.32,"#38bdf8",9);
       else spawnPart(p.x+rand(-5,5),p.y+rand(-5,5),-mv.x*40,-mv.y*40,.4,"rgba(56,189,248,.8)",4);
@@ -811,7 +874,7 @@ function update(dt){
     p.fireT=1/p.rate;
     var base=Math.atan2(target.y-p.y,target.x-p.x);
     p.face=base;
-    for(var s=0;s<p.shots;s++){
+    for(var s=0;s<p.shots&&G.bullets.length<BULLET_CAP;s++){
       var a=base+(s-(p.shots-1)/2)*.13;
       G.bullets.push({x:p.x+Math.cos(a)*18,y:p.y+Math.sin(a)*18,
         vx:Math.cos(a)*640,vy:Math.sin(a)*640,a:a,r:5,dmg:p.dmg,
@@ -870,7 +933,7 @@ function update(dt){
   /* bullets (grid lookup per bullet) */
   for(var bi=G.bullets.length-1;bi>=0;bi--){
     var bl=G.bullets[bi];bl.x+=bl.vx*dt;bl.y+=bl.vy*dt;bl.life-=dt;
-    var gone=bl.life<=0;
+    var gone=bl.life<=0||!isFinite(bl.x)||!isFinite(bl.y);
     if(!gone){
       var bn=gridQuery(bl.x,bl.y,68);
       for(var ei=0;ei<bn;ei++){
@@ -892,7 +955,9 @@ function update(dt){
   /* enemies */
   for(var i2=G.enemies.length-1;i2>=0;i2--){
     var e2=G.enemies[i2];
-    if(e2.dead){swapRemove(G.enemies,i2);continue;}
+    if(e2.dead||!isFinite(e2.x)||!isFinite(e2.y)||!isFinite(e2.hp)){
+      swapRemove(G.enemies,i2);continue;
+    }
     e2.flash=Math.max(0,e2.flash-dt);e2.orbitCd-=dt;e2.touchCd-=dt;e2.wob+=dt*4;
     var dx=p.x-e2.x,dy=p.y-e2.y,dd=Math.sqrt(dx*dx+dy*dy)||1,ux=dx/dd,uy=dy/dd;
     if(dd>1900&&e2.type!=="boss"){
@@ -939,13 +1004,15 @@ function update(dt){
     var b2=G.ebullets[eb];b2.x+=b2.vx*dt;b2.y+=b2.vy*dt;b2.life-=dt;
     var edx=b2.x-p.x,edy=b2.y-p.y,err=b2.r+p.r-3;
     if(edx*edx+edy*edy<err*err){hurtPlayer(b2.dmg);b2.life=0;}
-    if(b2.life<=0)swapRemove(G.ebullets,eb);
+    if(b2.life<=0||!isFinite(b2.x)||!isFinite(b2.y))swapRemove(G.ebullets,eb);
   }
 
   /* gems */
   var gemDamp=Math.pow(.90,dt*60),magnet2=p.magnet*p.magnet,collectR=p.r+14;
   for(var gi=G.gems.length-1;gi>=0;gi--){
-    var g=G.gems[gi];g.t+=dt*5;
+    var g=G.gems[gi];
+    if(!isFinite(g.x)||!isFinite(g.y)){swapRemove(G.gems,gi);continue;}
+    g.t+=dt*5;
     var gx=p.x-g.x,gy=p.y-g.y,gd2=gx*gx+gy*gy;
     if(gd2<magnet2){
       var gd=Math.sqrt(gd2)||1;
@@ -1044,6 +1111,9 @@ function drawBackdrop(camX,camY,tNow,stars){
   ctx.globalAlpha=1;
 }
 function draw(){
+  /* 前フレームの途中で例外が出ても、変換や透明度を引きずらないよう毎回初期化する */
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.setLineDash([]);
   ctx.clearRect(0,0,W,H);
   var tNow=performance.now()/1000;
   if(!G){drawBackdrop(0,0,tNow,idleStars);return;}
@@ -1193,32 +1263,128 @@ function draw(){
   }
 }
 
-/* ---------- main loop + adaptive quality ---------- */
-var last=performance.now(),frameAcc=0,frameN=0,lastQChange=0,downgrades=0,goodStreak=0;
+/* ---------- main loop + adaptive quality ----------
+   固まって見える事故を防ぐための三重の備え:
+   1. 次フレームの予約を最初に行い、update/draw の例外は捕まえて継続する
+      (例外が毎フレーム出続けても画面は止まらず、20回続いたら壊れた
+       エンティティを取り除いて自己修復を試みる)
+   2. 状態とオーバーレイ表示の食い違い (レベルアップ/一時停止/結果画面)
+      を毎フレーム点検して直す
+   3. requestAnimationFrame 自体が止まった場合に備え、監視タイマーと
+      画面復帰イベントでループを再起動する (世代番号で二重起動を防ぐ) */
+var last=performance.now(),lastFrameAt=last,loopId=0,updateErrors=0,drawErrors=0;
+var frameAcc=0,frameN=0,lastQChange=0,downgrades=0,goodStreak=0;
+function scheduleFrame(){
+  var id=loopId;
+  requestAnimationFrame(function(now){
+    if(id!==loopId)return; /* 古い世代の予約は捨てる */
+    frame(now);
+  });
+}
+function restartLoop(){
+  loopId++;last=performance.now();lastFrameAt=last;
+  scheduleFrame();
+}
+function resetFrameClock(){
+  var now=performance.now();
+  if(now-lastFrameAt>2500&&!document.hidden){restartLoop();return;}
+  last=now;
+}
+setInterval(function(){
+  if(document.hidden)return;
+  if(performance.now()-lastFrameAt>2500)restartLoop();
+},1000);
 function adaptQuality(rawDt,now){
-  if(!G||G.state!=="play"||rawDt>100)return;
-  frameAcc+=rawDt;frameN++;
-  if(frameN<75)return;
+  if(!G||G.state!=="play")return;
+  /* 背景化による大きな間隔だけ除外し、深刻な重さ (100ms超) も
+     100msとして数えて画質を落とせるようにする */
+  if(!isFinite(rawDt)||rawDt<=0||rawDt>1000)return;
+  frameAcc+=Math.min(rawDt,100);frameN++;
+  if(frameN<45)return;
   var avg=frameAcc/frameN;frameAcc=0;frameN=0;
-  if(avg>20&&Q<2&&now-lastQChange>1500){
-    Q++;downgrades++;goodStreak=0;lastQChange=now;applySize();
-  }else if(avg<17.3&&Q>0&&downgrades<2){
-    goodStreak++;
-    if(goodStreak>=5&&now-lastQChange>6000){
-      Q--;goodStreak=0;lastQChange=now;applySize();
+  try{
+    if(avg>21&&Q<2&&now-lastQChange>1200){
+      Q++;downgrades++;goodStreak=0;lastQChange=now;applySize();
+    }else if(avg<17.3&&Q>0&&downgrades<2){
+      goodStreak++;
+      if(goodStreak>=5&&now-lastQChange>6000){
+        Q--;goodStreak=0;lastQChange=now;applySize();
+      }
+    }else goodStreak=0;
+  }catch(e){}
+}
+function sanitizeEntities(){
+  if(!G)return;
+  function ok(o){return !!o&&isFinite(o.x)&&isFinite(o.y);}
+  G.enemies=G.enemies.filter(function(e){return ok(e)&&isFinite(e.hp)&&!!ETYPES[e.type];});
+  G.bullets=G.bullets.filter(ok);
+  G.ebullets=G.ebullets.filter(ok);
+  G.gems=G.gems.filter(ok);
+  G.parts=G.parts.filter(ok);
+  G.texts=G.texts.filter(ok);
+  G.bolts=G.bolts.filter(function(b){return !!b&&b.pts&&b.pts.length>1;});
+  if(!isFinite(G.p.x)||!isFinite(G.p.y)){
+    G.p.x=isFinite(G.p.safeX)?G.p.safeX:W/2;
+    G.p.y=isFinite(G.p.safeY)?G.p.safeY:H/2;
+  }
+  grid.clear();scratch.length=0;joy=null;
+}
+function repairState(){
+  if(!G)return;
+  if(G.state!=="play"&&G.state!=="level"&&G.state!=="pause"&&G.state!=="over"){
+    G.state="play";
+  }
+  /* 状態とオーバーレイ表示が食い違うと「画面が固まって操作できない」
+     ように見えるため、状態を正として表示を合わせ直す */
+  if(G.state==="play"){
+    el.pauseScr.hidden=true;
+    if(G.pendingLevels>0)openLevelUp(); /* 取りこぼしたレベルアップを開く */
+    else el.lvScr.hidden=true;
+  }else if(G.state==="level"){
+    el.pauseScr.hidden=true;
+    if(el.lvScr.hidden||el.cards.children.length===0){
+      if(G.pendingLevels>0)openLevelUp();
+      else{el.lvScr.hidden=true;G.state="play";}
     }
-  }else goodStreak=0;
+  }else if(G.state==="pause"){
+    el.lvScr.hidden=true;el.pauseScr.hidden=false;
+  }else if(G.state==="over"){
+    el.lvScr.hidden=true;el.pauseScr.hidden=true;
+    if(el.goScr.hidden&&performance.now()-(G.overAt||0)>2000)showGameOver();
+  }
 }
 function frame(now){
-  requestAnimationFrame(frame);
+  scheduleFrame(); /* 何があっても次フレームは予約済みにする */
+  if(!isFinite(now))now=performance.now();
   var rawDt=now-last;
-  var dt=Math.min(rawDt/1000,.05);last=now;
+  last=now;lastFrameAt=performance.now();
+  var dt=(isFinite(rawDt)&&rawDt>0)?Math.min(rawDt/1000,.05):0;
   adaptQuality(rawDt,now);
-  if(G&&G.state==="play")update(dt);
-  else if(G&&(G.state==="over"||G.state==="level"))stepFx(dt);
-  draw();
+  try{
+    if(G&&G.state==="play")update(dt);
+    else if(G&&(G.state==="over"||G.state==="level"))stepFx(dt);
+    updateErrors=0;
+  }catch(e){
+    updateErrors++;joy=null;
+    if((updateErrors===1||updateErrors%60===0)&&window.console&&console.error)
+      console.error("update error",e);
+    if(updateErrors>=20){updateErrors=0;try{sanitizeEntities();}catch(e2){}}
+  }
+  try{repairState();}catch(e3){}
+  try{
+    draw();drawErrors=0;
+  }catch(e4){
+    drawErrors++;
+    if((drawErrors===1||drawErrors%60===0)&&window.console&&console.error)
+      console.error("draw error",e4);
+    try{
+      for(var i=0;i<8;i++)ctx.restore(); /* 漏れた save を掃除する */
+      ctx.setTransform(DPR,0,0,DPR,0,0);
+      ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.setLineDash([]);
+    }catch(e5){}
+  }
 }
-requestAnimationFrame(frame);
+scheduleFrame();
 </script>
 </body>
 </html>
