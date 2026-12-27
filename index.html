@@ -87,6 +87,35 @@
   .bigbtn:hover{transform:translateY(-2px) scale(1.02)}
   .bigbtn:active{transform:scale(.96)}
   .keys{margin-top:14px;font-size:12px;color:rgba(165,216,255,.75);font-weight:700;line-height:1.9}
+  /* mode select */
+  .modeLabel{font-size:11px;letter-spacing:.28em;color:#8fc7ff;font-weight:900;margin:0 0 8px}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:560px;margin:0 auto 18px}
+  .modeBtn{cursor:pointer;font-family:inherit;text-align:left;color:#d6ecff;border-radius:18px;padding:13px 15px 12px;
+    background:rgba(8,30,72,.55);border:1.5px solid rgba(96,165,250,.3);transition:transform .12s,border-color .12s,background .12s,box-shadow .12s}
+  .modeBtn:hover{transform:translateY(-2px)}
+  .modeBtn:active{transform:scale(.97)}
+  .modeBtn .mt{display:block;font-family:Orbitron,monospace;font-size:17px;font-weight:800;letter-spacing:.14em;color:#7dd3fc}
+  .modeBtn .mj{display:block;font-size:15px;font-weight:900;color:#fff;margin:1px 0 4px}
+  .modeBtn .md{display:block;font-size:12px;line-height:1.6;color:#a5d8ff;font-weight:500}
+  .modeBtn.sel{border-color:#38bdf8;background:linear-gradient(165deg,rgba(23,62,138,.92),rgba(6,22,56,.95));
+    box-shadow:0 0 0 1px rgba(56,189,248,.6),0 10px 28px rgba(37,99,235,.45)}
+  .modeBtn.hard .mt{color:#fda4af}
+  .modeBtn.hard.sel{border-color:#fb7185;background:linear-gradient(165deg,rgba(96,24,42,.9),rgba(34,8,20,.95));
+    box-shadow:0 0 0 1px rgba(251,113,133,.65),0 10px 28px rgba(190,24,60,.45)}
+  .modeBtn.hard.sel .md{color:#fecdd3}
+  #modeBadge{position:absolute;top:88px;left:16px;font-family:Orbitron,monospace;font-size:11px;font-weight:800;letter-spacing:.22em;
+    color:#7dd3fc;background:rgba(4,18,46,.72);border:1px solid rgba(96,165,250,.4);border-radius:99px;padding:5px 12px}
+  #modeBadge.hard{color:#fda4af;border-color:rgba(251,113,133,.6);background:rgba(46,8,20,.74)}
+  .btnrow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;align-items:center}
+  .ghostbtn{pointer-events:auto;cursor:pointer;border-radius:99px;padding:15px 34px;min-height:56px;
+    font-family:inherit;font-size:16px;font-weight:900;letter-spacing:.12em;color:#cfeaff;
+    background:rgba(8,30,72,.66);border:1.5px solid rgba(96,165,250,.55);transition:transform .12s}
+  .ghostbtn:hover{transform:translateY(-2px)}
+  .ghostbtn:active{transform:scale(.96)}
+  .modeLine{font-family:Orbitron,monospace;font-size:13px;font-weight:800;letter-spacing:.3em;color:#7dd3fc;margin-top:2px}
+  .modeLine.hard{color:#fda4af}
+  #clearTitle{color:#fff;text-shadow:0 0 26px rgba(251,191,36,.85)}
+  .clearSub{color:#fde68a;font-weight:900;letter-spacing:.22em;font-size:14px;margin:6px 0 0}
   kbd{background:rgba(147,197,253,.16);border:1px solid rgba(147,197,253,.45);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font-family:Orbitron,monospace;font-size:11px;color:#e0f2fe}
   /* level up */
   #lvTitle{font-size:clamp(26px,6vw,38px);font-weight:900;letter-spacing:.18em;color:#fff;text-shadow:0 0 22px rgba(56,189,248,.9);margin:0}
@@ -108,14 +137,14 @@
   .card.rare{border-color:rgba(251,191,36,.75);background:linear-gradient(165deg,rgba(92,64,10,.85),rgba(30,24,6,.95))}
   .card.rare .nm{color:#fde68a}
   /* game over */
-  #goTitle{font-size:clamp(32px,8vw,50px);font-weight:900;letter-spacing:.14em;margin:0;color:#fff;text-shadow:0 0 24px rgba(59,130,246,.8)}
-  #goRank{font-family:Orbitron,monospace;font-size:64px;font-weight:800;line-height:1.1;color:#fbbf24;text-shadow:0 0 30px rgba(251,191,36,.65)}
-  #goRank small{font-size:15px;color:#a5d8ff;letter-spacing:.3em;display:block;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900}
+  #goTitle,#clearTitle{font-size:clamp(32px,8vw,50px);font-weight:900;letter-spacing:.14em;margin:0;color:#fff;text-shadow:0 0 24px rgba(59,130,246,.8)}
+  #goRank,#clearRank{font-family:Orbitron,monospace;font-size:64px;font-weight:800;line-height:1.1;color:#fbbf24;text-shadow:0 0 30px rgba(251,191,36,.65)}
+  #goRank small,#clearRank small{font-size:15px;color:#a5d8ff;letter-spacing:.3em;display:block;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900}
   .results{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:16px auto 22px;max-width:560px}
   .results div{flex:1 1 104px;background:rgba(8,30,72,.66);border:1px solid rgba(96,165,250,.32);border-radius:16px;padding:11px 6px}
   .results .k{font-size:10px;letter-spacing:.2em;color:#8fc7ff;font-weight:700}
   .results .v{font-family:Orbitron,monospace;font-size:23px;font-weight:800;color:#fff}
-  #newBest{display:none;color:#fde68a;font-weight:900;letter-spacing:.14em;margin-top:8px;animation:float 1.6s ease-in-out infinite}
+  #newBest,#cNewBest{display:none;color:#fde68a;font-weight:900;letter-spacing:.14em;margin-top:8px;animation:float 1.6s ease-in-out infinite}
   #vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 140px rgba(0,0,10,.75);z-index:2}
   #hurt{position:absolute;inset:0;pointer-events:none;background:radial-gradient(80% 80% at 50% 50%,transparent 55%,rgba(220,38,38,.5));opacity:0;z-index:3}
   @media (max-width:560px){
@@ -135,6 +164,19 @@
     #hint{display:none}
     #combo{top:78px}
     .how div{flex-basis:100px;font-size:12px;padding:10px 7px}
+    #modeBadge{top:150px;left:8px}
+    .modes{gap:8px;margin-bottom:14px}
+    .modeBtn{padding:11px 12px 10px}
+    .modeBtn .mt{font-size:15px}
+    .modeBtn .md{font-size:11.5px}
+    .bigbtn{padding:15px 38px}
+    .ghostbtn{padding:14px 26px}
+  }
+  @media (max-height:720px){
+    .panel{padding-top:14px}
+    .orb{width:52px;height:52px;margin-bottom:6px}
+    .tagline{margin-bottom:12px}
+    .how{margin-bottom:14px}
   }
   @media (prefers-reduced-motion:reduce){.orb,.orb::after,.orb::before,#newBest{animation:none}}
 </style>
@@ -148,7 +190,7 @@
   <div id="hud">
     <div id="xpbar"><div id="xpfill"></div></div>
     <div id="topbar">
-      <div class="stat"><div class="k">LEVEL</div><div class="v" id="uiLv">1</div></div>
+      <div class="stat"><div class="k">LEVEL / 99</div><div class="v" id="uiLv">1</div></div>
       <div id="hpwrap">
         <div class="row"><span class="k">HULL</span><span id="hpnum">100 / 100</span></div>
         <div id="hpbar"><div id="hpfill"></div></div>
@@ -159,6 +201,7 @@
       <button class="iconbtn" id="soundBtn" aria-label="音のオンオフ">♪</button>
       <button class="iconbtn" id="pauseBtn" aria-label="一時停止">❚❚</button>
     </div>
+    <div id="modeBadge">NORMAL</div>
     <div id="combo"><div class="n" id="comboN">0</div><div class="m" id="comboM">COMBO ×1.0</div><div id="comboBar"><div id="comboFill"></div></div></div>
     <div id="banner"><div class="big" id="bannerBig"></div><div class="sub" id="bannerSub"></div></div>
     <div id="hint">WASD / 矢印キー / ドラッグで移動<br>SPACE でダッシュ（無敵）</div>
@@ -170,14 +213,25 @@
     <div class="panel">
       <div class="orb" aria-hidden="true"></div>
       <h1>蒼穹リコシェ</h1>
-      <p class="tagline">青い光核を操り、押し寄せる影の群れを跳ね返せ。<br>集めて、強くなって、どこまで生き残れるか。</p>
+      <p class="tagline">青い光核を操り、押し寄せる影の群れを跳ね返せ。<br>レベル99まで育て上げれば、カンストクリア。</p>
       <div class="how">
         <div><b>動く</b>ドラッグ or WASD。<br>攻撃は自動で発射</div>
         <div><b>集める</b>青い結晶でレベルアップ。<br>強化を3択から選ぶ</div>
         <div><b>突進する</b>ダッシュ中は無敵。<br>包囲を一気に抜けろ</div>
       </div>
-      <button class="bigbtn" id="startBtn">出撃する</button>
-      <div class="keys"><kbd>W A S D</kbd> 移動　<kbd>SPACE</kbd> ダッシュ　<kbd>P</kbd> 一時停止　／　スマホはドラッグ＋右下ボタン</div>
+      <p class="modeLabel">MODE SELECT</p>
+      <div class="modes" role="group" aria-label="難易度モード">
+        <button class="modeBtn sel" id="modeNormal" aria-pressed="true">
+          <span class="mt">NORMAL</span><span class="mj">ノーマルモード</span>
+          <span class="md">これまでの難易度。まずはレベル99のカンストクリアを目指そう。</span>
+        </button>
+        <button class="modeBtn hard" id="modeHard" aria-pressed="false">
+          <span class="mt">HARD</span><span class="mj">ハードモード</span>
+          <span class="md">敵が硬く速く、数も多い上級者向け。スコアと経験値は多めに入る。</span>
+        </button>
+      </div>
+      <button class="bigbtn" id="startBtn">ノーマルで出撃</button>
+      <div class="keys"><span style="white-space:nowrap"><kbd>W A S D</kbd> 移動</span>　<span style="white-space:nowrap"><kbd>SPACE</kbd> ダッシュ</span>　<span style="white-space:nowrap"><kbd>P</kbd> 一時停止</span>　<span style="white-space:nowrap">スマホはドラッグ＋右下ボタン</span></div>
     </div>
   </div>
 
@@ -204,6 +258,7 @@
   <div class="overlay" id="goScr" hidden>
     <div class="panel">
       <p id="goTitle">光核、消滅</p>
+      <div class="modeLine" id="rModeLine">NORMAL MODE</div>
       <div id="goRank"><small>RANK</small><span id="rankCh">C</span></div>
       <div id="newBest">★ 自己ベスト更新 ★</div>
       <div class="results">
@@ -213,8 +268,35 @@
         <div><div class="k">LEVEL</div><div class="v" id="rLv">1</div></div>
         <div><div class="k">BEST</div><div class="v" id="rBest">0</div></div>
       </div>
-      <button class="bigbtn" id="retryBtn">もう一度出撃</button>
-      <div class="keys">強化の組み合わせ次第で、火力は無限に伸びます</div>
+      <div class="btnrow">
+        <button class="bigbtn" id="retryBtn">もう一度出撃</button>
+        <button class="ghostbtn" id="goTitleBtn">タイトルに戻る</button>
+      </div>
+      <div class="keys">レベル99に到達すればカンストクリアです</div>
+    </div>
+  </div>
+
+  <!-- game clear (level 99) -->
+  <div class="overlay" id="clearScr" hidden>
+    <div class="panel">
+      <div class="orb" aria-hidden="true"></div>
+      <p id="clearTitle">カンスト達成</p>
+      <p class="clearSub">GAME CLEAR ― レベル99到達</p>
+      <div class="modeLine" id="cModeLine">NORMAL MODE</div>
+      <div id="clearRank"><small>RANK</small><span id="cRankCh">S</span></div>
+      <div id="cNewBest">★ 自己ベスト更新 ★</div>
+      <div class="results">
+        <div><div class="k">SCORE</div><div class="v" id="cScore">0</div></div>
+        <div><div class="k">TIME</div><div class="v" id="cTime">0:00</div></div>
+        <div><div class="k">撃破</div><div class="v" id="cKills">0</div></div>
+        <div><div class="k">LEVEL</div><div class="v" id="cLv">99</div></div>
+        <div><div class="k">BEST</div><div class="v" id="cBest">0</div></div>
+      </div>
+      <div class="btnrow">
+        <button class="bigbtn" id="clearTitleBtn">タイトルに戻る</button>
+        <button class="ghostbtn" id="clearRetryBtn">もう一度出撃</button>
+      </div>
+      <div class="keys" id="clearKeys">蒼穹の光核は、影の群れを退けきった</div>
     </div>
   </div>
 </div>
@@ -260,7 +342,9 @@ function $(id){return document.getElementById(id)}
 var el={};
 ["uiLv","uiTime","uiScore","hpnum","hpfill","xpfill","combo","comboN","comboM","comboFill",
  "dashBtn","banner","bannerBig","bannerSub","hurt","hud","startScr","goScr","lvScr","pauseScr",
- "cards","lvSub","rankCh","rScore","rTime","rKills","rLv","rBest","newBest"]
+ "cards","lvSub","rankCh","rScore","rTime","rKills","rLv","rBest","newBest",
+ "modeBadge","rModeLine","clearScr","cRankCh","cScore","cTime","cKills","cLv","cBest",
+ "cNewBest","cModeLine","clearKeys","startBtn"]
  .forEach(function(id){el[id]=$(id)});
 function clamp(v,a,b){return v<a?a:v>b?b:v}
 function rand(a,b){return a+Math.random()*(b-a)}
@@ -451,8 +535,32 @@ function makeStars(){
 }
 var idleStars=makeStars();
 
-/* ---------- game state ---------- */
-var G=null,best=0;
+/* ---------- game state / modes ---------- */
+var MAX_LV=99;
+var MODES={
+  normal:{id:"normal",label:"NORMAL",jp:"ノーマル",
+    hpMul:1,bossHpMul:1,hpTime:75,spdMul:1,dmgMul:1,
+    spawnMul:1,extraBatch:0,eventMul:1,eventFirst:28,eventEvery:30,
+    bossFirst:55,bossEvery:60,bossShots:14,
+    ebSpd:1,ebDmg:1,dartDash:470,scoreMul:1,xpMul:1,clearBonus:5000},
+  hard:{id:"hard",label:"HARD",jp:"ハード",
+    hpMul:1.5,bossHpMul:1.6,hpTime:64,spdMul:1.13,dmgMul:1.3,
+    spawnMul:.8,extraBatch:.45,eventMul:1.3,eventFirst:22,eventEvery:26,
+    bossFirst:42,bossEvery:48,bossShots:18,
+    ebSpd:1.15,ebDmg:1.25,dartDash:520,scoreMul:1.5,xpMul:1.25,clearBonus:7500}
+};
+var selectedMode="normal";
+var G=null,bestByMode={normal:0,hard:0};
+function xpNeedFor(lv){
+  /* 99到達が現実的な目標になるよう、必要経験値の伸びに上限を置く
+     (序盤の手触りは従来どおり、終盤は一定ペースでレベルが上がる) */
+  if(lv>=MAX_LV)return 1;
+  return lv<=1?6:Math.round(Math.min(6+lv*4.2,175));
+}
+function rankFor(score,mode){
+  var m=MODES[mode]?MODES[mode].scoreMul:1;
+  return score>=26000*m?"S":score>=15000*m?"A":score>=8000*m?"B":score>=3500*m?"C":"D";
+}
 var keys={},joy=null;
 var ENEMY_CAP=150,ENEMY_HARD=185,GEM_CAP=130,EBULLET_CAP=240,BULLET_CAP=240;
 
@@ -471,13 +579,14 @@ var UPGRADES=[
  {id:"heal", ic:"♥",nm:"応急修理",   ds:"HPを全回復する",max:99,apply:function(p){p.hp=p.maxHp}}
 ];
 
-function newGame(){
+function newGame(mode){
+  var cfg=MODES[mode]||MODES.normal;
   return {
-    state:"play",t:0,score:0,kills:0,combo:0,comboT:0,shake:0,
-    spawnT:0.4,eventT:28,bossT:55,wave:1,pendingLevels:0,
+    state:"play",mode:cfg.id,cfg:cfg,t:0,score:0,kills:0,combo:0,comboT:0,shake:0,
+    spawnT:0.4,eventT:cfg.eventFirst,bossT:cfg.bossFirst,wave:1,pendingLevels:0,
     p:{x:W/2,y:H/2,r:16,hp:100,maxHp:100,speed:272,dmg:13,rate:3.4,shots:1,pierce:0,
        orbit:0,zap:0,magnet:110,crit:.05,fireT:0,zapT:1.2,orbitA:0,
-       dashT:0,dashCd:0,dashCdMax:2.1,invuln:0,face:-Math.PI/2,lv:1,xp:0,xpNeed:6,
+       dashT:0,dashCd:0,dashCdMax:2.1,invuln:0,face:-Math.PI/2,lv:1,xp:0,xpNeed:xpNeedFor(1),
        trailAcc:0,up:{}},
     enemies:[],bullets:[],ebullets:[],gems:[],parts:[],texts:[],bolts:[],stars:makeStars()
   };
@@ -548,48 +657,60 @@ function spawnEnemy(type,x,y){
   if(!ETYPES[type])return null;
   /* ボスも含め総数に天井を設ける（通常プレイでは届かない値） */
   if(G.enemies.length>=(type==="boss"?ENEMY_HARD+8:ENEMY_HARD))return null;
-  var b=ETYPES[type],scale=1+G.t/75;
+  var b=ETYPES[type],cfg=G.cfg,scale=1+G.t/cfg.hpTime;
   if(x===undefined||!isFinite(x)||!isFinite(y)){var pos=spawnPos();x=pos.x;y=pos.y;}
   var e={type:type,x:x,y:y,r:b.r,
-    hp:b.hp*scale*(type==="boss"?1+G.t/140:1),
-    sp:b.sp*rand(.88,1.12)*(1+Math.min(.45,G.t/420)),
-    dmg:b.dmg,score:b.score,xp:b.xp,col:b.col,rot:rand(0,6.28),flash:0,dead:false,
+    hp:b.hp*scale*(type==="boss"?cfg.bossHpMul*(1+G.t/140):cfg.hpMul),
+    sp:b.sp*rand(.88,1.12)*cfg.spdMul*(1+Math.min(.45,G.t/420)),
+    dmg:b.dmg*cfg.dmgMul,score:b.score,xp:b.xp,col:b.col,rot:rand(0,6.28),flash:0,dead:false,
     state:0,stateT:rand(.6,1.4),orbitCd:0,touchCd:0,wob:rand(0,6.28),aimA:0};
   e.maxHp=e.hp;G.enemies.push(e);return e;
 }
 function pickType(){
-  var t=G.t,r=Math.random();
-  if(t>95&&r<.10)return "spitter";
-  if(t>70&&r<.22)return "tank";
-  if(t>45&&r<.38)return "split";
-  if(t>22&&r<.58)return "dart";
+  var r=Math.random();
+  if(G.mode==="hard"){
+    /* 厄介な敵が早くから、少し多めに混ざる */
+    var t=G.t;
+    if(t>68&&r<.13)return "spitter";
+    if(t>50&&r<.27)return "tank";
+    if(t>32&&r<.44)return "split";
+    if(t>14&&r<.65)return "dart";
+    return "chaser";
+  }
+  var t2=G.t;
+  if(t2>95&&r<.10)return "spitter";
+  if(t2>70&&r<.22)return "tank";
+  if(t2>45&&r<.38)return "split";
+  if(t2>22&&r<.58)return "dart";
   return "chaser";
 }
 function runEvent(){
   G.wave++;
+  var em=G.cfg.eventMul;
   var kind=Math.floor(rand(0,4));
   if(kind===0){
     banner("WAVE "+G.wave,"包囲網 ― 隙間を見つけて抜けろ");
-    var n=14+Math.floor(G.t/18),gap=rand(0,6.28);
+    var n=Math.round((14+Math.floor(G.t/18))*em),gap=rand(0,6.28);
     for(var i=0;i<n;i++){var a=i/n*6.283;if(Math.abs(((a-gap+9.42)%6.283)-3.1416)<.45)continue;
       spawnEnemy(Math.random()<.3?"dart":"chaser",G.p.x+Math.cos(a)*430,G.p.y+Math.sin(a)*430);}
   }else if(kind===1){
     banner("WAVE "+G.wave,"高速群接近 ― ダッシュを温存せよ");
-    for(var j=0;j<12+Math.floor(G.t/20);j++)spawnEnemy("dart");
+    for(var j=0;j<Math.round((12+Math.floor(G.t/20))*em);j++)spawnEnemy("dart");
   }else if(kind===2){
     banner("WAVE "+G.wave,"重装部隊 ― 火力を集中せよ");
-    var tn=3+Math.floor(G.t/70);for(var k=0;k<tn;k++)spawnEnemy("tank");
-    for(var m=0;m<6;m++)spawnEnemy("chaser");
+    var tn=Math.round((3+Math.floor(G.t/70))*em);for(var k=0;k<tn;k++)spawnEnemy("tank");
+    for(var m=0;m<Math.round(6*em);m++)spawnEnemy("chaser");
   }else{
     banner("WAVE "+G.wave,"結晶シャワー ― 集めて一気に強くなれ");
     for(var q=0;q<16;q++){var a2=rand(0,6.28),d2=rand(120,380);
       dropGem(G.p.x+Math.cos(a2)*d2,G.p.y+Math.sin(a2)*d2,1);}
-    for(var s=0;s<8;s++)spawnEnemy("split");
+    for(var s=0;s<Math.round(8*em);s++)spawnEnemy("split");
   }
   SFX.warn();
 }
 function dropGem(x,y,val){
   if(!isFinite(x)||!isFinite(y)||!isFinite(val)||val<=0)return;
+  if(G.p.lv>=MAX_LV)return; /* カンスト後は経験値を出さない (99までは出し続ける) */
   if(G.gems.length>=GEM_CAP){
     /* merge into an existing gem so XP is kept but the count stays bounded.
        ランダムに選んだ結晶が回復ハートだと上限を超えて増え続けてしまうため、
@@ -614,7 +735,7 @@ function damageEnemy(e,dmg,crit){
 function killEnemy(e){
   G.kills++;G.combo++;G.comboT=3;
   var mult=1+Math.min(G.combo,80)*.05;
-  G.score+=Math.round(e.score*mult);
+  G.score+=Math.round(e.score*mult*G.cfg.scoreMul);
   burst(e.x,e.y,e.col,e.type==="boss"?90:e.type==="tank"?42:20,e.type==="boss"?420:280,.7,4);
   burst(e.x,e.y,"#ffffff",6,160,.35,2.5);
   SFX.boom(e.type==="boss"||e.type==="tank");
@@ -635,15 +756,20 @@ function hurtPlayer(dmg){
   if(p.hp<=0){p.hp=0;gameOver();}
 }
 function gainXp(v){
-  if(!isFinite(v)||v<=0)return;
-  var p=G.p;p.xp+=v;
-  if(!isFinite(p.xpNeed)||p.xpNeed<=0)p.xpNeed=Math.round(6+p.lv*4.2);
-  /* 合算結晶で経験値が跳ねても1フレームで回り切らないよう反復に上限を置く。
-     上限に達した分は xp に残り、次の獲得時に続きが処理される */
+  if(!isFinite(v)||v<=0||!G||G.state!=="play")return;
+  var p=G.p;
+  if(p.lv>=MAX_LV)return;
+  p.xp+=v*G.cfg.xpMul;
+  if(!isFinite(p.xpNeed)||p.xpNeed<=0)p.xpNeed=xpNeedFor(p.lv);
+  /* 合算結晶で複数レベル分を一度に獲得しても、99で止めてカンストクリアにする。
+     99到達時は強化選択を開かず、そのままクリア処理へ進む */
   var guard=0;
-  while(p.xp>=p.xpNeed&&guard++<400){
-    p.xp-=p.xpNeed;p.lv++;p.xpNeed=Math.round(6+p.lv*4.2);G.pendingLevels++;
+  while(p.lv<MAX_LV&&p.xp>=p.xpNeed&&guard++<400){
+    p.xp-=p.xpNeed;p.lv++;G.pendingLevels++;
+    if(p.lv>=MAX_LV){p.lv=MAX_LV;p.xp=0;p.xpNeed=xpNeedFor(MAX_LV);break;}
+    p.xpNeed=xpNeedFor(p.lv);
   }
+  if(p.lv>=MAX_LV){gameClear();return;}
   if(G.pendingLevels>0&&G.state==="play")openLevelUp();
 }
 
@@ -651,6 +777,7 @@ function gainXp(v){
 var choosingUpgrade=false; /* 連打・二重タップで同じ選択が2回処理されるのを防ぐ */
 function openLevelUp(){
   if(!G)return;
+  if(G.p.lv>=MAX_LV){gameClear();return;}
   choosingUpgrade=false;
   var pool=UPGRADES.filter(function(u){return (G.p.up[u.id]||0)<u.max&&u.id!=="heal"});
   if(G.p.hp<G.p.maxHp*.55)pool.push(UPGRADES[UPGRADES.length-1]);
@@ -660,7 +787,7 @@ function openLevelUp(){
     var levels=Math.max(1,G.pendingLevels);
     G.pendingLevels=0;
     el.cards.innerHTML="";el.lvScr.hidden=true;G.state="play";
-    var bonus=500*levels,healed=Math.min(G.p.maxHp-G.p.hp,20*levels);
+    var bonus=Math.round(500*levels*G.cfg.scoreMul),healed=Math.min(G.p.maxHp-G.p.hp,20*levels);
     G.score+=bonus;G.p.hp+=healed;
     SFX.level();SFX.pick();
     burst(G.p.x,G.p.y,"#fde68a",46,340,.9,4);
@@ -698,37 +825,102 @@ function chooseUpgrade(u){
 }
 
 /* ---------- flow ---------- */
+function selectMode(mode){
+  selectedMode=MODES[mode]?mode:"normal";
+  var hard=selectedMode==="hard";
+  $("modeNormal").classList.toggle("sel",!hard);
+  $("modeHard").classList.toggle("sel",hard);
+  $("modeNormal").setAttribute("aria-pressed",String(!hard));
+  $("modeHard").setAttribute("aria-pressed",String(hard));
+  el.startBtn.textContent=MODES[selectedMode].jp+"で出撃";
+}
 function startGame(){
-  audio();G=newGame();
+  audio();G=newGame(selectedMode);
   joy=null;keys={};choosingUpgrade=false;updateErrors=0;
-  el.startScr.hidden=true;el.goScr.hidden=true;el.lvScr.hidden=true;el.pauseScr.hidden=true;
+  el.startScr.hidden=true;el.goScr.hidden=true;el.clearScr.hidden=true;
+  el.lvScr.hidden=true;el.pauseScr.hidden=true;
   el.hud.classList.add("on");el.dashBtn.classList.add("on");
+  el.modeBadge.textContent=G.cfg.label+" MODE";
+  el.modeBadge.classList.toggle("hard",G.mode==="hard");
   hudCache={};
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
-  banner("出撃","影の群れが迫っている");
+  banner(G.mode==="hard"?"ハード出撃":"出撃",
+         G.mode==="hard"?"影は硬く速く、数も多い ― レベル99を目指せ":"影の群れが迫っている ― レベル99を目指せ");
   updateHud();
+}
+function retrySameMode(){
+  if(G)selectedMode=G.mode;
+  selectMode(selectedMode);
+  startGame();
+}
+function toTitle(){
+  G=null;joy=null;keys={};choosingUpgrade=false;
+  el.pauseScr.hidden=true;el.goScr.hidden=true;el.clearScr.hidden=true;el.lvScr.hidden=true;
+  el.hud.classList.remove("on");el.dashBtn.classList.remove("on");
+  el.startScr.hidden=false;
+  selectMode(selectedMode);
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+}
+function fillResults(prefix){
+  var s=G.score,rank=rankFor(s,G.mode);
+  var rankEl=prefix==="c"?el.cRankCh:el.rankCh;
+  rankEl.textContent=rank;
+  rankEl.style.color=(rank==="S"||rank==="A")?"#fbbf24":rank==="B"?"#7dd3fc":"#cbd5e1";
+  var modeEl=prefix==="c"?el.cModeLine:el.rModeLine;
+  modeEl.textContent=G.cfg.label+" MODE";
+  modeEl.classList.toggle("hard",G.mode==="hard");
+  if(prefix==="c"){
+    el.cScore.textContent=s.toLocaleString();el.cTime.textContent=fmtTime(G.t);
+    el.cKills.textContent=G.kills;el.cLv.textContent=G.p.lv;
+    el.cBest.textContent=bestByMode[G.mode].toLocaleString();
+    el.cNewBest.style.display=G.isBest&&s>0?"block":"none";
+    el.clearKeys.textContent=G.mode==="hard"
+      ?"ハードモード制覇 ― 蒼穹の光核は影を退けきった"
+      :"蒼穹の光核は、影の群れを退けきった";
+  }else{
+    el.rScore.textContent=s.toLocaleString();el.rTime.textContent=fmtTime(G.t);
+    el.rKills.textContent=G.kills;el.rLv.textContent=G.p.lv;
+    el.rBest.textContent=bestByMode[G.mode].toLocaleString();
+    el.newBest.style.display=G.isBest&&s>0?"block":"none";
+  }
 }
 function showGameOver(){
   /* 何度呼ばれても同じ結果画面を出すだけ（タイマーが失われても後から呼べる） */
   if(!G||G.state!=="over"||!el.goScr.hidden)return;
-  var s=G.score;
-  el.rankCh.textContent=s>=26000?"S":s>=15000?"A":s>=8000?"B":s>=3500?"C":"D";
-  el.rankCh.style.color=s>=15000?"#fbbf24":s>=8000?"#7dd3fc":"#cbd5e1";
-  el.rScore.textContent=s.toLocaleString();
-  el.rTime.textContent=fmtTime(G.t);
-  el.rKills.textContent=G.kills;
-  el.rLv.textContent=G.p.lv;
-  el.rBest.textContent=best.toLocaleString();
-  el.newBest.style.display=G.isBest&&s>0?"block":"none";
+  fillResults("r");
   el.goScr.hidden=false;el.dashBtn.classList.remove("on");
 }
 function gameOver(){
-  if(!G||G.state==="over")return;
-  G.state="over";G.overAt=performance.now();joy=null;
+  if(!G||G.state==="over"||G.state==="clear")return;
+  G.state="over";G.overAt=performance.now();joy=null;G.pendingLevels=0;
+  el.lvScr.hidden=true;
   SFX.boom(true);G.shake=22;
   burst(G.p.x,G.p.y,"#7dd3fc",110,480,1.3,5);burst(G.p.x,G.p.y,"#ffffff",50,300,1,3);
-  G.isBest=G.score>best;if(G.isBest)best=G.score;
+  G.isBest=G.score>bestByMode[G.mode];
+  if(G.isBest)bestByMode[G.mode]=G.score;
   setTimeout(showGameOver,1150);
+}
+function showClear(){
+  if(!G||G.state!=="clear"||!el.clearScr.hidden)return;
+  fillResults("c");
+  el.clearScr.hidden=false;el.dashBtn.classList.remove("on");
+}
+function gameClear(){
+  if(!G||G.state==="clear"||G.state==="over")return;
+  G.p.lv=MAX_LV;G.p.xp=0;G.p.xpNeed=xpNeedFor(MAX_LV);
+  G.pendingLevels=0;G.state="clear";G.clearAt=performance.now();joy=null;keys={};
+  el.lvScr.hidden=true;el.pauseScr.hidden=true;
+  G.score+=G.cfg.clearBonus;
+  G.isBest=G.score>bestByMode[G.mode];
+  if(G.isBest)bestByMode[G.mode]=G.score;
+  banner("LEVEL 99","カンスト達成 ― GAME CLEAR");
+  burst(G.p.x,G.p.y,"#fde68a",90,440,1.2,5);
+  burst(G.p.x,G.p.y,"#7dd3fc",70,360,1.1,4);
+  burst(G.p.x,G.p.y,"#ffffff",40,260,.9,3);
+  SFX.level();
+  [1046,1318,1568,2093].forEach(function(f,i){tone(f,f,.4,"triangle",.12,.35+i*.13)});
+  updateHud();
+  setTimeout(showClear,1500);
 }
 function togglePause(force){
   if(!G)return;
@@ -739,18 +931,19 @@ function togglePause(force){
   }
 }
 $("startBtn").addEventListener("click",startGame);
-$("retryBtn").addEventListener("click",startGame);
+$("modeNormal").addEventListener("click",function(){audio();selectMode("normal");SFX.pick();});
+$("modeHard").addEventListener("click",function(){audio();selectMode("hard");SFX.warn();});
+$("retryBtn").addEventListener("click",retrySameMode);
+$("clearRetryBtn").addEventListener("click",retrySameMode);
+$("goTitleBtn").addEventListener("click",toTitle);
+$("clearTitleBtn").addEventListener("click",toTitle);
 $("resumeBtn").addEventListener("click",function(){togglePause()});
 $("pauseBtn").addEventListener("click",function(){audio();togglePause()});
-$("quitBtn").addEventListener("click",function(){
-  G=null;joy=null;keys={};
-  el.pauseScr.hidden=true;el.hud.classList.remove("on");
-  el.dashBtn.classList.remove("on");el.startScr.hidden=false;
-  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
-});
+$("quitBtn").addEventListener("click",toTitle);
 $("soundBtn").addEventListener("click",function(){
   soundOn=!soundOn;this.textContent=soundOn?"♪":"✕";this.style.opacity=soundOn?1:.5;if(soundOn)SFX.pick();
 });
+selectMode(selectedMode);
 
 /* ---------- input ---------- */
 window.addEventListener("keydown",function(e){
@@ -761,7 +954,9 @@ window.addEventListener("keydown",function(e){
   if(G&&G.state==="level"&&["1","2","3"].indexOf(k)>=0){
     var cards=el.cards.children,idx=+k-1;if(cards[idx])cards[idx].click();
   }
-  if(k==="enter"&&(!G||(G.state==="over"&&!el.goScr.hidden)))startGame();
+  if(k==="enter"&&!G)startGame();
+  else if(k==="enter"&&G&&G.state==="over"&&!el.goScr.hidden)retrySameMode();
+  else if(k==="enter"&&G&&G.state==="clear"&&!el.clearScr.hidden)toTitle();
 });
 window.addEventListener("keyup",function(e){keys[e.key.toLowerCase()]=false});
 document.addEventListener("visibilitychange",function(){
@@ -826,15 +1021,16 @@ function update(dt){
   /* spawning (bounded so late game stays playable) */
   G.spawnT-=dt;
   if(G.spawnT<=0){
-    G.spawnT=clamp(.82-G.t/240,.24,.82);
+    G.spawnT=clamp(.82-G.t/240,.24,.82)*G.cfg.spawnMul;
     if(G.enemies.length<ENEMY_CAP){
-      var batch=1+Math.floor(G.t/55)+(Math.random()<.3?1:0);
+      var batch=1+Math.floor(G.t/55)+(Math.random()<.3?1:0)+
+                (Math.random()<G.cfg.extraBatch?1:0);
       for(var i=0;i<batch&&G.enemies.length<ENEMY_CAP;i++)spawnEnemy(pickType());
     }
   }
-  G.eventT-=dt;if(G.eventT<=0){G.eventT=30;runEvent();}
+  G.eventT-=dt;if(G.eventT<=0){G.eventT=G.cfg.eventEvery;runEvent();}
   G.bossT-=dt;
-  if(G.bossT<=0){G.bossT=60;spawnEnemy("boss");banner("警告","大型影が接近中");SFX.warn();}
+  if(G.bossT<=0){G.bossT=G.cfg.bossEvery;spawnEnemy("boss");banner("警告","大型影が接近中");SFX.warn();}
 
   /* player move */
   var mv=moveVec();
@@ -969,24 +1165,24 @@ function update(dt){
       e2.stateT-=dt;
       if(e2.state===0){vx=ux*e2.sp;vy=uy*e2.sp;if(e2.stateT<=0&&dd<340){e2.state=1;e2.stateT=.5;e2.aimA=Math.atan2(dy,dx)}}
       else if(e2.state===1){e2.aimA=Math.atan2(dy,dx);vx=ux*14;vy=uy*14;if(e2.stateT<=0){e2.state=2;e2.stateT=.42;SFX.hit()}}
-      else{vx=Math.cos(e2.aimA)*470;vy=Math.sin(e2.aimA)*470;if(e2.stateT<=0){e2.state=0;e2.stateT=rand(1,1.7)}}
+      else{vx=Math.cos(e2.aimA)*G.cfg.dartDash;vy=Math.sin(e2.aimA)*G.cfg.dartDash;if(e2.stateT<=0){e2.state=0;e2.stateT=rand(1,1.7)}}
       e2.rot=e2.state===0?Math.atan2(uy,ux):e2.aimA;
     }else if(e2.type==="spitter"){
       var want=270;
       if(dd>want+30){vx=ux*e2.sp;vy=uy*e2.sp}else if(dd<want-40){vx=-ux*e2.sp;vy=-uy*e2.sp}
       else{vx=-uy*e2.sp*.55;vy=ux*e2.sp*.55}
       e2.stateT-=dt;
-      if(e2.stateT<=0&&dd<460){e2.stateT=rand(1.9,2.6);
+      if(e2.stateT<=0&&dd<460){e2.stateT=rand(1.9,2.6)*(G.mode==="hard"?.82:1);
         if(G.ebullets.length<EBULLET_CAP)
-          G.ebullets.push({x:e2.x,y:e2.y,vx:ux*235,vy:uy*235,r:7,dmg:13,life:3.4});
+          G.ebullets.push({x:e2.x,y:e2.y,vx:ux*235*G.cfg.ebSpd,vy:uy*235*G.cfg.ebSpd,r:7,dmg:13*G.cfg.ebDmg,life:3.4});
         if(sfxReady("spit",120))tone(500,240,.18,"square",.05);}
       e2.rot+=dt*1.6;
     }else if(e2.type==="boss"){
       vx=ux*e2.sp;vy=uy*e2.sp;e2.rot+=dt*.7;
       e2.stateT-=dt;
-      if(e2.stateT<=0){e2.stateT=3.2;
-        for(var rb=0;rb<14&&G.ebullets.length<EBULLET_CAP;rb++){var ra=rb/14*6.283+G.t;
-          G.ebullets.push({x:e2.x,y:e2.y,vx:Math.cos(ra)*180,vy:Math.sin(ra)*180,r:7,dmg:15,life:3.6});}
+      if(e2.stateT<=0){e2.stateT=G.mode==="hard"?2.7:3.2;
+        for(var rb=0;rb<G.cfg.bossShots&&G.ebullets.length<EBULLET_CAP;rb++){var ra=rb/G.cfg.bossShots*6.283+G.t;
+          G.ebullets.push({x:e2.x,y:e2.y,vx:Math.cos(ra)*180*G.cfg.ebSpd,vy:Math.sin(ra)*180*G.cfg.ebSpd,r:7,dmg:15*G.cfg.ebDmg,life:3.6});}
         SFX.warn();
       }
     }else{
@@ -1064,7 +1260,7 @@ function updateHud(){
   hudScale("hpfill",clamp(p.hp/p.maxHp,0,1));
   var low=p.hp/p.maxHp<.3;
   if(hudCache.low!==low){hudCache.low=low;el.hpfill.classList.toggle("low",low);}
-  hudScale("xpfill",clamp(p.xp/p.xpNeed,0,1));
+  hudScale("xpfill",p.lv>=MAX_LV?1:clamp(p.xp/p.xpNeed,0,1));
   var comboOn=G.combo>=4;
   if(hudCache.comboOn!==comboOn){
     hudCache.comboOn=comboOn;el.combo.classList.toggle("on",comboOn);
@@ -1331,13 +1527,15 @@ function sanitizeEntities(){
 }
 function repairState(){
   if(!G)return;
-  if(G.state!=="play"&&G.state!=="level"&&G.state!=="pause"&&G.state!=="over"){
+  if(G.state!=="play"&&G.state!=="level"&&G.state!=="pause"&&
+     G.state!=="over"&&G.state!=="clear"){
     G.state="play";
   }
+  if(G.p.lv>=MAX_LV&&G.state!=="over"&&G.state!=="clear"){gameClear();return;}
   /* 状態とオーバーレイ表示が食い違うと「画面が固まって操作できない」
      ように見えるため、状態を正として表示を合わせ直す */
   if(G.state==="play"){
-    el.pauseScr.hidden=true;
+    el.pauseScr.hidden=true;el.goScr.hidden=true;el.clearScr.hidden=true;
     if(G.pendingLevels>0)openLevelUp(); /* 取りこぼしたレベルアップを開く */
     else el.lvScr.hidden=true;
   }else if(G.state==="level"){
@@ -1349,8 +1547,11 @@ function repairState(){
   }else if(G.state==="pause"){
     el.lvScr.hidden=true;el.pauseScr.hidden=false;
   }else if(G.state==="over"){
-    el.lvScr.hidden=true;el.pauseScr.hidden=true;
+    el.lvScr.hidden=true;el.pauseScr.hidden=true;el.clearScr.hidden=true;
     if(el.goScr.hidden&&performance.now()-(G.overAt||0)>2000)showGameOver();
+  }else if(G.state==="clear"){
+    el.lvScr.hidden=true;el.pauseScr.hidden=true;el.goScr.hidden=true;
+    if(el.clearScr.hidden&&performance.now()-(G.clearAt||0)>2200)showClear();
   }
 }
 function frame(now){
@@ -1362,7 +1563,7 @@ function frame(now){
   adaptQuality(rawDt,now);
   try{
     if(G&&G.state==="play")update(dt);
-    else if(G&&(G.state==="over"||G.state==="level"))stepFx(dt);
+    else if(G&&(G.state==="over"||G.state==="level"||G.state==="clear"))stepFx(dt);
     updateErrors=0;
   }catch(e){
     updateErrors++;joy=null;
