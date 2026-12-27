@@ -210,22 +210,60 @@
     font-size:clamp(34px,7vw,46px);font-weight:800;letter-spacing:.1em;line-height:1.15;
     color:#f0f3f8;text-shadow:4px 4px 0 #0c2a4e}
   #lvSub,.pauseSub{color:#c2d1e4;font-weight:500;margin:0;font-size:14px;letter-spacing:.05em;line-height:1.7}
-  #cards{border-top:1px solid rgba(120,160,205,.28);margin-top:26px}
-  .card{cursor:pointer;width:100%;text-align:left;font-family:inherit;color:#e8eef7;
-    display:grid;grid-template-columns:38px 1fr auto;column-gap:12px;align-items:baseline;
-    background:transparent;border:none;border-bottom:1px solid rgba(120,160,205,.28);border-radius:0;
-    padding:16px 12px 15px 10px;transition:background .12s,transform .12s}
-  .card:hover{background:rgba(140,180,230,.08);transform:translateX(4px)}
-  .card:active{transform:translateX(4px) scale(.99)}
-  .card .ic{grid-column:1;grid-row:1/span 3;font-size:24px;line-height:1.3;color:#a9cbe9;text-align:center}
-  .card .nm{grid-column:2;grid-row:1;font-size:17px;font-weight:900;letter-spacing:.05em;line-height:1.4}
-  .card .ds{grid-column:2;font-size:13px;color:#7f95b0;line-height:1.65;margin-top:3px;font-weight:500}
-  .card .pips{grid-column:2;margin-top:7px;font-size:9px;letter-spacing:3px;color:#5da9e6}
+  /* レベルアップだけは、強化候補をカードとして並べる。
+     ガラス風の角丸や発光は使わず、タイトル画面と同じ単色と罫線で、
+     二重の枠線を持つ印刷物のカードのように組む */
+  #lvScr .panel{width:min(960px,100%)}
+  #cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;
+    align-items:stretch;margin-top:28px}
+  #cards[data-count="2"]{grid-template-columns:repeat(2,minmax(0,300px))}
+  #cards[data-count="1"]{grid-template-columns:minmax(0,320px)}
+  .card{cursor:pointer;width:100%;min-height:308px;text-align:center;font-family:inherit;color:#e8eef7;
+    display:flex;flex-direction:column;align-items:stretch;
+    background:#071426;border:1px solid rgba(120,160,205,.46);border-radius:0;
+    outline:1px solid rgba(120,160,205,.18);outline-offset:-7px;
+    padding:17px 19px 15px;
+    transition:background .14s,border-color .14s,transform .14s,opacity .14s;
+    animation:cardDeal .32s ease backwards}
+  @keyframes cardDeal{from{opacity:0;transform:translateY(16px) rotate(.6deg)}to{opacity:1;transform:none}}
+  @media (hover:hover){
+    .card:hover{background:#0a1d38;border-color:rgba(169,203,233,.85);transform:translateY(-5px)}
+    .card.rare:hover{background:#1b160c;border-color:#d3af6d}
+  }
+  .card:active{transform:translateY(-1px) scale(.99)}
+  .card .cardTop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .card .num{font-family:Orbitron,monospace;font-size:12px;font-weight:800;letter-spacing:.18em;color:#6d84a1}
+  .card .rarity{font-size:10.5px;font-weight:900;letter-spacing:.22em;color:#7f95b0;
+    border:1px solid rgba(120,160,205,.38);padding:3px 7px 2px 9px}
+  .card .ic{display:grid;place-items:center;height:72px;margin-top:14px;
+    font-size:46px;line-height:1;color:#a9cbe9}
+  .card .nm{display:block;font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;
+    font-size:22px;font-weight:800;letter-spacing:.06em;line-height:1.35;color:#f0f3f8}
+  .card .nextLv{display:block;margin-top:5px;font-size:11px;font-weight:700;letter-spacing:.18em;color:#5da9e6}
+  .card .ds{display:block;flex:1;margin-top:13px;font-size:13.5px;color:#9db3cc;line-height:1.75;font-weight:500}
+  .card .cardFoot{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    margin-top:18px;padding-top:12px;border-top:1px solid rgba(120,160,205,.28)}
+  .card .pips{font-size:9px;letter-spacing:3px;color:#5da9e6;text-align:left}
   .card .pips:empty{display:none}
   .card .pips .off{color:rgba(120,160,205,.30)}
-  .card .num{grid-column:3;grid-row:1;font-size:11px;font-weight:700;letter-spacing:.14em;color:#6d84a1}
-  .card.rare .nm{color:#d3af6d}
-  .card.rare .ic,.card.rare .num{color:#d3af6d}
+  .card .count{margin-left:auto;font-size:11.5px;font-weight:700;letter-spacing:.1em;color:#7f95b0;white-space:nowrap}
+  .card.rare{background:#14110a;border-color:rgba(211,175,109,.78);outline-color:rgba(211,175,109,.28)}
+  .card.rare .nm,.card.rare .ic,.card.rare .num{color:#d3af6d}
+  .card.rare .rarity{color:#14110a;background:#d3af6d;border-color:#d3af6d}
+  .card.rare .nextLv,.card.rare .pips{color:#d3af6d}
+  .card.rare .cardFoot{border-top-color:rgba(211,175,109,.36)}
+  /* 選んだ瞬間だけ、モード選択と同じ単色で塗って強調する */
+  .card.picked{background:#1d5aa6;border-color:#e8eef7;transform:translateY(-6px)}
+  .card.rare.picked{background:#85600f}
+  .card.picked .nm,.card.picked .ic,.card.picked .num,.card.picked .ds,
+  .card.picked .nextLv,.card.picked .count,.card.picked .pips{color:#fff}
+  .card.picked .rarity{color:#fff;border-color:rgba(255,255,255,.65);background:transparent}
+  .card.picked .cardFoot{border-top-color:rgba(255,255,255,.45)}
+  .card.dim{opacity:.42}
+  @media (prefers-reduced-motion:reduce){
+    .card{animation:none;transition:background .14s,border-color .14s,opacity .14s}
+    .card:hover,.card:active,.card.picked{transform:none}
+  }
   .pauseBtns{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:26px}
   /* game over / clear */
   #goTitle,#clearTitle{margin:0;font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;
@@ -249,9 +287,6 @@
   #vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 140px rgba(0,0,10,.75);z-index:2}
   #hurt{position:absolute;inset:0;pointer-events:none;background:radial-gradient(80% 80% at 50% 50%,transparent 55%,rgba(220,38,38,.5));opacity:0;z-index:3}
   @media (max-width:560px){
-    .card{grid-template-columns:32px 1fr auto;padding:14px 8px 13px 6px}
-    .card .ic{font-size:21px}
-    .card .nm{font-size:16px}
     #topbar{left:8px;right:8px;gap:7px;flex-wrap:wrap}
     .stat{min-width:52px;padding:6px 8px}.stat .v{font-size:15px}
     #statTime{order:5}#statScore{order:6}
@@ -276,6 +311,22 @@
     .results .v{font-size:21px}
     .results>div:first-child .v{font-size:31px}
     .btnrow,.pauseBtns{padding-top:20px}
+    /* スマホ縦画面では横並びにせず、横長のカードを3枚縦に並べる。
+       文字を小さくせず、タップできる高さを保つための組み替え */
+    #cards,#cards[data-count="1"],#cards[data-count="2"]{
+      grid-template-columns:minmax(0,1fr);gap:12px;margin-top:20px}
+    .card{min-height:0;text-align:left;padding:14px 16px 12px;
+      display:grid;grid-template-columns:56px minmax(0,1fr);
+      grid-template-areas:"top top" "ic nm" "ic ds" "foot foot";
+      column-gap:14px;row-gap:2px}
+    .card .cardTop{grid-area:top}
+    .card .ic{grid-area:ic;height:auto;margin-top:0;font-size:34px;
+      border-right:1px solid rgba(120,160,205,.28);padding-right:12px}
+    .card.rare .ic{border-right-color:rgba(211,175,109,.36)}
+    .card .nm{grid-area:nm;font-size:19px;margin-top:8px}
+    .card .nextLv{display:inline;margin:0 0 0 9px;font-size:10.5px;vertical-align:2px}
+    .card .ds{grid-area:ds;margin-top:4px;font-size:13px;line-height:1.65}
+    .card .cardFoot{grid-area:foot;margin-top:11px;padding-top:9px}
   }
   @media (max-height:640px){
     .panel{padding-top:18px}
@@ -288,6 +339,14 @@
     .bigbtn{min-height:50px;font-size:17px}
     .ghostbtn{min-height:46px}
     .keys{display:none}
+    #cards{margin-top:16px}
+    .card{padding-top:13px}
+    .card .ds{margin-top:8px;line-height:1.6}
+    .card .cardFoot{margin-top:11px;padding-top:9px}
+  }
+  @media (max-height:640px) and (min-width:701px){
+    .card{min-height:238px}
+    .card .ic{height:50px;margin-top:6px;font-size:36px}
   }
 </style>
 </head>
@@ -1383,21 +1442,46 @@ function openLevelUp(){
   var box=el.cards;box.innerHTML="";box.dataset.count=picks.length;
   picks.forEach(function(u,i){
     var lv=G.p.up[u.id]||0;
-    var btn=document.createElement("button");btn.className="card"+(u.rare?" rare":"");
+    var btn=document.createElement("button");
+    btn.type="button";btn.className="card"+(u.rare?" rare":"");
+    btn.style.animationDelay=(i*70)+"ms"; /* カードを1枚ずつ配るように出す */
+    btn.setAttribute("aria-label",u.nm+"。"+u.ds+"。取得 "+lv+" / "+u.max+
+      (u.rare?"。金枠強化":"")+"。数字キー "+(i+1)+" でも選べます");
     var pips="";if(u.max<20){for(var k=0;k<u.max;k++)pips+='<span class="'+(k<lv?"":"off")+'">●</span>';}
-    btn.innerHTML='<span class="num">'+(i+1)+'</span><div class="ic">'+u.ic+'</div><div class="nm">'+u.nm+
-      (lv>0?' <span style="color:#7dd3fc;font-size:13px">Lv.'+(lv+1)+'</span>':"")+
-      '</div><div class="ds">'+u.ds+'</div><div class="pips">'+pips+"</div>";
-    btn.addEventListener("click",function(){chooseUpgrade(u)});
+    btn.innerHTML=
+      '<span class="cardTop"><span class="num">0'+(i+1)+'</span>'+
+      '<span class="rarity">'+(u.rare?"金枠":"通常")+'</span></span>'+
+      '<span class="ic" aria-hidden="true">'+u.ic+'</span>'+
+      '<span class="nm">'+u.nm+'<span class="nextLv">'+
+        (lv>0?"Lv."+(lv+1)+" へ":"新規取得")+'</span></span>'+
+      '<span class="ds">'+u.ds+'</span>'+
+      '<span class="cardFoot"><span class="pips" aria-hidden="true">'+pips+'</span>'+
+      '<span class="count">取得 '+lv+" / "+u.max+"</span></span>";
+    btn.addEventListener("click",function(){pickUpgradeCard(btn,u)});
     box.appendChild(btn);
   });
-  el.lvSub.textContent="レベル "+G.p.lv+" 到達 ― 強化をひとつ選んでください";
+  el.lvSub.textContent="レベル "+G.p.lv+" 到達 ― "+picks.length+"枚のカードから強化をひとつ選んでください";
   el.lvScr.hidden=false;
 }
-function chooseUpgrade(u){
+function pickUpgradeCard(btn,u){
+  /* 選んだカードを一瞬だけ塗って強調してから適用する。
+     choosingUpgrade を先に立てるので、連打や数字キーとの二重入力でも
+     同じ選択が2回処理されることはない */
   if(!G||G.state!=="level"||choosingUpgrade)return;
   choosingUpgrade=true;
-  var p=G.p;p.up[u.id]=(p.up[u.id]||0)+1;u.apply(p);enforceCoreHp();SFX.pick();
+  var cards=el.cards.children;
+  for(var i=0;i<cards.length;i++)
+    cards[i].classList.toggle(cards[i]===btn?"picked":"dim",true);
+  SFX.pick();
+  setTimeout(function(){
+    if(G&&G.state==="level")chooseUpgrade(u,true);
+  },170);
+}
+function chooseUpgrade(u,fromPick){
+  if(!G||G.state!=="level"||(choosingUpgrade&&!fromPick))return;
+  choosingUpgrade=true;
+  var p=G.p;p.up[u.id]=(p.up[u.id]||0)+1;u.apply(p);enforceCoreHp();
+  if(!fromPick)SFX.pick();
   floatText(p.x,p.y-34,u.nm+"!","#7dd3fc",19,true);
   G.pendingLevels=Math.max(0,G.pendingLevels-1);
   if(G.pendingLevels>0){openLevelUp();return;}
