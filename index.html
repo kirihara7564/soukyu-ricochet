@@ -8,7 +8,7 @@
 <title>タマサバイバー</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Shippori+Mincho+B1:wght@700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&family=Orbitron:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
@@ -62,228 +62,303 @@
   #dashBtn.cooling{filter:grayscale(.65) brightness(.65);box-shadow:none}
   #dashBtn:active{transform:scale(.93)}
   #hint{position:absolute;left:16px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));font-size:12px;color:rgba(191,226,255,.85);font-weight:700;line-height:1.7;background:rgba(4,18,46,.78);border:1px solid rgba(96,165,250,.3);border-radius:12px;padding:7px 12px}
-  /* ---------- overlays ---------- */
-  /* ---------- 結果・クリア・一時停止・レベルアップ ----------
-     タイトル画面と同じ組み方: 左の列に明朝の見出しと罫線だけを置き、
-     数値や選択肢はカードに詰めず、行として並べる */
-  .overlay{position:absolute;inset:0;display:block;padding:0;background:rgba(2,6,19,.66);z-index:5}
+  /* ---------- overlays ----------
+     ダダサバイバー風のゲームUI: 太い枠のウィンドウ、立体感のある
+     大きなボタン、レアリティ色のカード。色はタマサバイバーの
+     青基調（鮮やかな青の光核＋暗いアリーナ）を保つ */
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;padding:16px;
+    background:rgba(2,8,24,.72);z-index:5}
   .overlay[hidden]{display:none}
-  .panel{width:min(520px,100%);height:100%;display:flex;flex-direction:column;text-align:left;
-    overflow-y:auto;scrollbar-width:none;background:rgba(4,10,24,.93);
-    border-right:1px solid rgba(96,140,190,.30);
-    padding:6.5vh 48px calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 54px}
+  .panel{width:min(480px,100%);max-height:100%;display:flex;flex-direction:column;
+    text-align:center;overflow-y:auto;scrollbar-width:none;
+    background:#0a1e40;border:3px solid #2e6db3;border-radius:24px;
+    box-shadow:0 10px 0 rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.10);
+    padding:24px 30px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   .panel::-webkit-scrollbar{display:none}
-  .panel .logoRule{margin:20px 0 14px}
+  .panel .logoRule{margin:16px 0 12px}
   /* ---------- title screen ----------
-     左にメニュー列、右にゲーム画面そのもの（結界アリーナと敵の包囲）を
-     見せる。装飾は明朝のロゴと罫線だけに絞り、色は単色で置く */
+     左に太枠のメニューウィンドウ、右にアリーナそのものを見せる。
+     ロゴは丸ゴシック太字＋濃青の縁取りでゲームらしく */
   #startScr{background:transparent;padding:0;display:block}
   #startScr[hidden]{display:none}
-  .titleCol{position:absolute;top:0;bottom:0;left:0;width:min(470px,45vw);
+  .titleCol{position:absolute;top:22px;bottom:22px;left:22px;width:min(442px,44vw);
     display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none;
-    padding:6.5vh 42px calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 54px;
-    background:rgba(4,10,24,.74);border-right:1px solid rgba(96,140,190,.30)}
+    padding:30px 32px calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:rgba(8,26,56,.96);border:3px solid #2e6db3;border-radius:24px;
+    box-shadow:0 10px 0 rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.10)}
   .titleCol::-webkit-scrollbar{display:none}
-  .logoEn{margin:0 0 10px;font-size:11px;font-weight:700;letter-spacing:.44em;color:#7fa0c2}
-  h1{margin:0;font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;font-weight:800;color:#f0f3f8}
-  h1 .kanji{display:block;font-size:clamp(58px,min(8.5vw,12vh),102px);line-height:1.04;letter-spacing:.06em;text-shadow:5px 5px 0 #0c2a4e}
-  h1 .kanji .acc{color:#5da9e6}
-  h1 .kana{display:block;margin:4px 0 0 44px;font-size:clamp(30px,min(4vw,6vh),46px);font-weight:700;line-height:1.15;letter-spacing:.32em;color:#a9cbe9;text-shadow:3px 3px 0 #0c2a4e}
-  .logoRule{display:flex;align-items:center;gap:12px;margin:24px 0 14px}
-  .logoRule::before{content:"";width:132px;height:1px;background:#3a5a82}
-  .logoRule .dia{width:8px;height:8px;background:#5da9e6;transform:rotate(45deg);flex:none}
-  .tagline{margin:0;font-size:15px;font-weight:500;letter-spacing:.05em;color:#c2d1e4}
-  .menu{margin-top:auto;padding-top:34px}
-  .modes{border-top:1px solid rgba(120,160,205,.28);margin-bottom:16px}
-  .modeBtn{display:grid;grid-template-columns:16px 1fr auto;align-items:center;column-gap:10px;width:100%;
-    background:transparent;border:none;border-bottom:1px solid rgba(120,160,205,.28);border-radius:0;
-    padding:13px 12px 12px 10px;color:#a9bcd4;font-family:inherit;text-align:left;cursor:pointer;
-    transition:background .12s,color .12s,transform .12s}
-  .modeBtn .mk{width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;
-    border-left:9px solid currentColor;opacity:0;transform:translateX(-5px);transition:opacity .12s,transform .12s}
-  .modeBtn .mname{font-size:19px;font-weight:900;letter-spacing:.07em}
-  .modeBtn.hard .mname{color:#d69a8d}
-  .modeBtn.core .mname{color:#d3af6d}
-  .modeBtn .men{margin-left:10px;font-size:10px;font-weight:700;letter-spacing:.24em;color:#6d84a1}
-  .modeBtn .mdesc{display:block;margin-top:2px;font-size:12.5px;font-weight:500;color:#7f95b0;line-height:1.5}
-  .modeBtn .mbest{font-size:11px;font-weight:700;letter-spacing:.06em;color:#6d84a1;white-space:nowrap;text-align:right}
-  .modeBtn:hover{color:#e8eef7;background:rgba(140,180,230,.08)}
-  .modeBtn:hover .mk{opacity:.45;transform:none}
-  .modeBtn.sel{background:#1d5aa6;color:#fff;transform:translateX(6px)}
-  .modeBtn.hard.sel{background:#8c3527}
-  .modeBtn.core.sel{background:#85600f}
-  .modeBtn.sel .mname{color:#fff}
-  .modeBtn.sel .men{color:rgba(255,255,255,.72)}
-  .modeBtn.sel .mdesc{color:rgba(255,255,255,.82)}
-  .modeBtn.sel .mbest{color:rgba(255,255,255,.85)}
-  .modeBtn.sel .mk{opacity:1;transform:none}
-  .modeBtn:active{transform:translateX(6px) scale(.99)}
-  .modeBtn:focus-visible,.startBtn:focus-visible,#titleSoundBtn:focus-visible,.guideLink:focus-visible{outline:2px solid #e8eef7;outline-offset:2px}
-  .startBtn{width:100%;min-height:58px;border:none;cursor:pointer;font-family:inherit;
-    font-size:20px;font-weight:900;letter-spacing:.24em;color:#0a1a30;background:#e9eff7;
-    clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));
-    transition:background .12s,transform .08s}
-  .startBtn:hover{background:#fff}
-  .startBtn:active{transform:translateY(2px)}
-  .startBtn.hard{background:#efc4b8}
-  .startBtn.core{background:#f0d9a4}
-  .soundRow{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:8px}
-  #titleSoundBtn{background:none;border:none;padding:8px 2px;cursor:pointer;font-family:inherit;
-    font-size:13px;font-weight:700;letter-spacing:.16em;color:#93a9c4}
-  #titleSoundBtn:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
-  /* 攻略サイトへの外部リンク。ボタン化せず、罫線メニューの一項目として置く */
-  .guideLink{display:inline-block;padding:8px 2px 6px;touch-action:manipulation;
-    font-size:13px;font-weight:700;letter-spacing:.16em;color:#a9cbe9;text-decoration:none;
-    border-bottom:1px solid rgba(120,160,205,.45)}
-  .guideLink .ext{font-size:11px;color:#6d84a1;margin-left:5px}
-  .guideLink:hover{color:#fff;border-bottom-color:#e8eef7}
-  .guideLink:hover .ext{color:#c2d1e4}
-  .pauseGuideRow{margin-top:14px}
-  .pauseGuideRow .guideLink{font-size:14px}
-  .keyHint{font-size:11px;color:#5f7592;letter-spacing:.08em}
-  .titleFoot{margin-top:14px;padding-top:13px;border-top:1px solid rgba(120,160,205,.20);
-    font-size:12px;line-height:1.8;color:#7188a6;letter-spacing:.04em}
+  .logoEn{display:inline-block;margin:0 0 12px;padding:4px 14px 3px;border-radius:99px;
+    background:#0d2c56;border:2px solid #2e5b8f;
+    font-size:11px;font-weight:800;letter-spacing:.34em;color:#8fc7ff}
+  h1{margin:0;font-family:"M PLUS Rounded 1c","Zen Kaku Gothic New",sans-serif;
+    font-weight:800;color:#fff;white-space:nowrap;transform:rotate(-2deg);transform-origin:left center}
+  h1 .kanji{font-size:clamp(52px,min(6.6vw,10vh),72px);line-height:1.05;letter-spacing:.02em;
+    text-shadow:0 4px 0 #0b3a6e,3px 0 0 #0b3a6e,-3px 0 0 #0b3a6e,0 -3px 0 #0b3a6e,3px 4px 0 #0b3a6e}
+  h1 .kanji .acc{color:#38c8f8}
+  h1 .kana{font-size:clamp(27px,min(3.5vw,5.2vh),39px);line-height:1.1;letter-spacing:.05em;color:#bfe6ff;
+    text-shadow:0 3px 0 #0b3a6e,2px 0 0 #0b3a6e,-2px 0 0 #0b3a6e,0 -2px 0 #0b3a6e}
+  .logoRule{display:flex;align-items:center;gap:12px;margin:20px 0 14px}
+  .logoRule::before,.logoRule::after{content:"";flex:1;border-top:3px dashed rgba(96,165,250,.45)}
+  .logoRule .dia{width:10px;height:10px;background:#38c8f8;transform:rotate(45deg);flex:none;
+    box-shadow:0 0 0 3px rgba(56,200,248,.25)}
+  .tagline{display:inline-block;margin:0;padding:7px 16px;border-radius:99px;
+    background:#0d2c56;border:2px solid #2e5b8f;
+    font-size:14.5px;font-weight:800;letter-spacing:.04em;color:#d8ecff}
+  .menu{margin-top:auto;padding-top:26px}
+  /* モード選択は、選ぶと色が付くカード行 */
+  .modes{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+  .modeBtn{display:grid;grid-template-columns:32px 1fr auto;align-items:center;column-gap:12px;width:100%;
+    background:#0d2650;border:3px solid #274e7d;border-radius:16px;
+    box-shadow:0 4px 0 rgba(0,0,0,.35);
+    padding:12px 14px;color:#d8ecff;font-family:inherit;text-align:left;cursor:pointer;
+    transition:background .12s,border-color .12s,transform .12s,box-shadow .12s}
+  .modeBtn .mk{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+    background:#081a38;border:3px solid #2e5b8f;color:transparent;
+    font-size:16px;font-weight:900;line-height:1;transition:background .12s,color .12s,border-color .12s}
+  .modeBtn .mk::after{content:"✓"}
+  .modeBtn .mname{font-family:"M PLUS Rounded 1c","Zen Kaku Gothic New",sans-serif;
+    font-size:20px;font-weight:800;letter-spacing:.05em;color:#fff}
+  .modeBtn.hard .mname{color:#ffb59d}
+  .modeBtn.core .mname{color:#ffd97a}
+  .modeBtn .men{margin-left:9px;font-size:10px;font-weight:800;letter-spacing:.22em;color:#7fa8cf}
+  .modeBtn .mdesc{display:block;margin-top:2px;font-size:12.5px;font-weight:700;color:#9dbede;line-height:1.5}
+  .modeBtn .mbest{font-size:11px;font-weight:800;letter-spacing:.06em;color:#a9cbe9;white-space:nowrap;
+    background:rgba(0,0,0,.30);border-radius:99px;padding:4px 11px}
+  .modeBtn .mbest:empty{display:none}
+  .modeBtn:hover{border-color:#3f8fd2;transform:translateY(-2px);box-shadow:0 6px 0 rgba(0,0,0,.35)}
+  .modeBtn.sel{background:linear-gradient(180deg,#2ea3ec,#1773c4);border-color:#bfe6ff;
+    transform:translateY(-2px);box-shadow:0 6px 0 #0b3a6e}
+  .modeBtn.hard.sel{background:linear-gradient(180deg,#e0654a,#b23a24);border-color:#ffd2c2;box-shadow:0 6px 0 #5e1c0e}
+  .modeBtn.core.sel{background:linear-gradient(180deg,#f0b93e,#c98a12);border-color:#ffe9b0;box-shadow:0 6px 0 #6b4a05}
+  .modeBtn.sel .mname{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+  .modeBtn.sel .men{color:rgba(255,255,255,.85)}
+  .modeBtn.sel .mdesc{color:rgba(255,255,255,.92)}
+  .modeBtn.sel .mbest{color:#fff;background:rgba(0,0,0,.28)}
+  .modeBtn.sel .mk{background:#fff;border-color:#fff;color:#1773c4}
+  .modeBtn.hard.sel .mk{color:#b23a24}
+  .modeBtn.core.sel .mk{color:#a87408}
+  .modeBtn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+  .modeBtn:focus-visible,.startBtn:focus-visible,#titleSoundBtn:focus-visible,.guideLink:focus-visible{
+    outline:3px solid #fff;outline-offset:2px}
+  /* 出撃ボタン: 大きく、光沢と厚みのあるゲームボタン */
+  .startBtn{width:100%;min-height:66px;cursor:pointer;
+    font-family:"M PLUS Rounded 1c","Zen Kaku Gothic New",sans-serif;
+    font-size:24px;font-weight:800;letter-spacing:.18em;color:#fff;
+    text-shadow:0 2px 0 rgba(0,0,0,.30);
+    background:linear-gradient(180deg,#4fc3ff 0%,#1b8fe0 55%,#1473c4 100%);
+    border:3px solid #083a6b;border-radius:18px;
+    box-shadow:0 7px 0 #083a6b,inset 0 2px 0 rgba(255,255,255,.45);
+    transition:filter .12s,transform .08s,box-shadow .08s}
+  .startBtn:hover{filter:brightness(1.08)}
+  .startBtn:active{transform:translateY(5px);box-shadow:0 2px 0 #083a6b,inset 0 2px 0 rgba(255,255,255,.45)}
+  .startBtn.hard{background:linear-gradient(180deg,#ff8a66 0%,#e0522f 55%,#b23a24 100%);
+    border-color:#5e1c0e;box-shadow:0 7px 0 #5e1c0e,inset 0 2px 0 rgba(255,255,255,.45)}
+  .startBtn.hard:active{box-shadow:0 2px 0 #5e1c0e,inset 0 2px 0 rgba(255,255,255,.45)}
+  .startBtn.core{background:linear-gradient(180deg,#ffd35c 0%,#f0a81e 55%,#c98a12 100%);
+    border-color:#6b4a05;box-shadow:0 7px 0 #6b4a05,inset 0 2px 0 rgba(255,255,255,.5)}
+  .startBtn.core:active{box-shadow:0 2px 0 #6b4a05,inset 0 2px 0 rgba(255,255,255,.5)}
+  .soundRow{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px}
+  #titleSoundBtn,.guideLink{display:inline-block;cursor:pointer;touch-action:manipulation;
+    padding:9px 18px;border-radius:13px;background:#10294f;border:2.5px solid #2e5b8f;
+    box-shadow:0 4px 0 rgba(0,0,0,.35);
+    font-family:inherit;font-size:14px;font-weight:800;letter-spacing:.1em;color:#d8ecff;
+    text-decoration:none;transition:background .12s,transform .08s,box-shadow .08s}
+  #titleSoundBtn:hover,.guideLink:hover{background:#173a6e;color:#fff}
+  #titleSoundBtn:active,.guideLink:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+  .guideLink .ext{font-size:11px;color:#8fc7ff;margin-left:5px}
+  .pauseGuideRow{margin-top:4px}
+  .keyHint{font-size:11px;font-weight:700;color:#7fa8cf;letter-spacing:.06em}
+  .titleFoot{margin-top:16px;padding:11px 14px;border-radius:13px;
+    background:rgba(0,0,0,.25);border:2px dashed rgba(96,165,250,.35);
+    font-size:12px;font-weight:700;line-height:1.8;color:#9dbede;letter-spacing:.03em;text-align:center}
   @media (max-width:700px){
-    .titleCol{width:100%;background:transparent;border-right:none;padding:24px 22px 0}
-    h1 .kanji{font-size:clamp(52px,17vw,72px);text-shadow:4px 4px 0 rgba(6,20,42,.85)}
-    h1 .kana{margin-left:30px;font-size:clamp(26px,8.5vw,34px);text-shadow:3px 3px 0 rgba(6,20,42,.85)}
-    .logoEn{color:#9db8d4;text-shadow:1px 1px 0 rgba(6,20,42,.9)}
-    .tagline{font-size:13.5px;text-shadow:1px 1px 0 rgba(6,20,42,.9)}
-    .logoRule{margin:16px 0 10px}
-    .menu{margin:auto -22px 0;padding:8px 22px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-      background:rgba(4,10,24,.93);border-top:1px solid rgba(96,140,190,.35)}
-    .modes{border-top:none;margin-bottom:14px}
-    .modeBtn{padding:11px 10px 10px 8px}
-    .modeBtn .mname{font-size:17px}
+    .titleCol{top:0;bottom:0;left:0;width:100%;background:transparent;border:none;box-shadow:none;
+      padding:20px 16px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .logo{text-align:center}
+    h1{transform-origin:center}
+    h1 .kanji{font-size:clamp(54px,16vw,72px)}
+    h1 .kana{font-size:clamp(28px,8.5vw,38px)}
+    .logoEn,.tagline{text-shadow:none}
+    .menu{margin-top:auto;padding:18px 18px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      background:rgba(8,26,56,.96);border:3px solid #2e6db3;border-radius:24px;
+      box-shadow:0 10px 0 rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.10)}
+    .modeBtn{padding:10px 12px}
+    .modeBtn .mname{font-size:18px}
+    .modeBtn .mdesc{font-size:11.5px}
+    .startBtn{min-height:60px;font-size:21px}
     .keyHint{display:none}
     .titleFoot{font-size:11.5px}
   }
-  @media (max-height:600px) and (min-width:701px){
-    .titleCol{padding-top:20px}
-    h1 .kanji{font-size:46px}
-    h1 .kana{font-size:24px;margin-left:26px}
-    .logoRule{margin:12px 0 8px}
-    .tagline{font-size:13px}
-    .menu{padding-top:16px}
-    .modeBtn{padding:9px 12px 8px 10px}
+  @media (max-height:640px) and (min-width:701px){
+    .titleCol{top:12px;bottom:12px;padding-top:18px}
+    h1 .kanji{font-size:48px}
+    h1 .kana{font-size:26px}
+    .logoRule{margin:10px 0 8px}
+    .tagline{font-size:12.5px;padding:5px 13px}
+    .menu{padding-top:14px}
+    .modes{gap:8px;margin-bottom:12px}
+    .modeBtn{padding:8px 12px}
     .modeBtn .mdesc{font-size:11.5px}
-    .startBtn{min-height:50px;font-size:18px}
+    .startBtn{min-height:54px;font-size:20px}
+    .soundRow{margin-top:12px}
     .titleFoot{display:none}
   }
-  /* 出撃ボタン（タイトル画面の .startBtn と同じ形） */
-  .bigbtn{pointer-events:auto;cursor:pointer;border:none;width:100%;min-height:58px;
-    font-family:inherit;font-size:19px;font-weight:900;letter-spacing:.24em;color:#0a1a30;background:#e9eff7;
-    clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));
-    transition:background .12s,transform .08s}
-  .bigbtn:hover{background:#fff}
-  .bigbtn:active{transform:translateY(2px)}
-  /* モードで出撃ボタンの色味もタイトル画面に合わせる */
-  #goScr:has(.modeLine.hard) .bigbtn,#clearScr:has(.modeLine.hard) .bigbtn{background:#efc4b8}
-  #goScr:has(.modeLine.core) .bigbtn,#clearScr:has(.modeLine.core) .bigbtn{background:#f0d9a4}
-  .keys{margin-top:14px;padding-top:13px;border-top:1px solid rgba(120,160,205,.20);
-    font-size:12px;color:#7188a6;font-weight:500;line-height:1.8;letter-spacing:.04em}
+  /* 主ボタン（出撃ボタンと同じ形） */
+  .bigbtn{pointer-events:auto;cursor:pointer;width:100%;min-height:62px;
+    font-family:"M PLUS Rounded 1c","Zen Kaku Gothic New",sans-serif;
+    font-size:21px;font-weight:800;letter-spacing:.16em;color:#fff;
+    text-shadow:0 2px 0 rgba(0,0,0,.30);
+    background:linear-gradient(180deg,#4fc3ff 0%,#1b8fe0 55%,#1473c4 100%);
+    border:3px solid #083a6b;border-radius:17px;
+    box-shadow:0 6px 0 #083a6b,inset 0 2px 0 rgba(255,255,255,.45);
+    transition:filter .12s,transform .08s,box-shadow .08s}
+  .bigbtn:hover{filter:brightness(1.08)}
+  .bigbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #083a6b,inset 0 2px 0 rgba(255,255,255,.45)}
+  /* モードで主ボタンの色味もタイトル画面に合わせる */
+  #goScr:has(.modeLine.hard) .bigbtn,#clearScr:has(.modeLine.hard) .bigbtn{
+    background:linear-gradient(180deg,#ff8a66 0%,#e0522f 55%,#b23a24 100%);
+    border-color:#5e1c0e;box-shadow:0 6px 0 #5e1c0e,inset 0 2px 0 rgba(255,255,255,.45)}
+  #goScr:has(.modeLine.core) .bigbtn,#clearScr:has(.modeLine.core) .bigbtn{
+    background:linear-gradient(180deg,#ffd35c 0%,#f0a81e 55%,#c98a12 100%);
+    border-color:#6b4a05;box-shadow:0 6px 0 #6b4a05,inset 0 2px 0 rgba(255,255,255,.5)}
+  .keys{margin-top:16px;padding:10px 14px;border-radius:13px;
+    background:rgba(0,0,0,.25);border:2px dashed rgba(96,165,250,.35);
+    font-size:12.5px;color:#9dbede;font-weight:700;line-height:1.7;letter-spacing:.03em}
   #modeBadge{position:absolute;top:88px;left:16px;font-family:Orbitron,monospace;font-size:11px;font-weight:800;letter-spacing:.22em;
     color:#7dd3fc;background:rgba(4,18,46,.72);border:1px solid rgba(96,165,250,.4);border-radius:99px;padding:5px 12px}
   #modeBadge.hard{color:#fda4af;border-color:rgba(251,113,133,.6);background:rgba(46,8,20,.74)}
   #modeBadge.core{color:#fde68a;border-color:rgba(245,158,11,.75);background:rgba(46,16,4,.82)}
-  .btnrow{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:26px}
-  /* 副ボタンはタイトル画面のモード行と同じ、罫線のメニュー行 */
-  .ghostbtn{pointer-events:auto;cursor:pointer;width:100%;min-height:52px;text-align:left;
-    display:flex;align-items:center;gap:12px;padding:12px 12px 11px 10px;
-    font-family:inherit;font-size:16px;font-weight:900;letter-spacing:.1em;color:#a9bcd4;
-    background:transparent;border:none;border-bottom:1px solid rgba(120,160,205,.28);border-radius:0;
-    transition:background .12s,color .12s,transform .12s}
-  .ghostbtn::before{content:"";width:0;height:0;flex:none;
-    border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:9px solid currentColor;
-    opacity:0;transform:translateX(-5px);transition:opacity .12s,transform .12s}
-  .ghostbtn:hover{color:#e8eef7;background:rgba(140,180,230,.08)}
-  .ghostbtn:hover::before{opacity:.45;transform:none}
-  .ghostbtn:active{transform:scale(.99)}
-  .bigbtn:focus-visible,.ghostbtn:focus-visible,.card:focus-visible{outline:2px solid #e8eef7;outline-offset:2px}
-  .modeLine{font-size:12px;font-weight:700;letter-spacing:.32em;color:#7fa0c2;margin:0 0 12px}
-  .modeLine.hard{color:#d69a8d}
-  .modeLine.core{color:#d3af6d}
-  .clearSub{color:#d3af6d;font-weight:700;letter-spacing:.22em;font-size:13px;margin:10px 0 0}
+  .btnrow{display:flex;flex-direction:column;gap:11px;margin-top:16px}
+  /* 副ボタンも厚みのあるゲームボタンに */
+  .ghostbtn{pointer-events:auto;cursor:pointer;width:100%;min-height:56px;text-align:center;
+    font-family:"M PLUS Rounded 1c","Zen Kaku Gothic New",sans-serif;
+    font-size:18px;font-weight:800;letter-spacing:.12em;color:#d8ecff;
+    background:#10294f;border:3px solid #2e5b8f;border-radius:16px;
+    box-shadow:0 5px 0 rgba(0,0,0,.40),inset 0 2px 0 rgba(255,255,255,.10);
+    transition:background .12s,transform .08s,box-shadow .08s}
+  .ghostbtn:hover{background:#173a6e;color:#fff}
+  .ghostbtn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.40)}
+  .bigbtn:focus-visible,.ghostbtn:focus-visible,.card:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  .modeLine{display:inline-block;align-self:center;padding:4px 16px 3px;border-radius:99px;
+    background:#0d2c56;border:2px solid #2e5b8f;
+    font-size:12px;font-weight:800;letter-spacing:.3em;color:#8fc7ff;margin:0 0 14px}
+  .modeLine.hard{color:#ffb59d;border-color:#8c4a3a;background:#33150e}
+  .modeLine.core{color:#ffd97a;border-color:#8a6a1e;background:#33250a}
+  .clearSub{color:#ffd97a;font-weight:800;letter-spacing:.2em;font-size:14px;margin:8px 0 0}
   kbd{background:rgba(147,197,253,.16);border:1px solid rgba(147,197,253,.45);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font-family:Orbitron,monospace;font-size:11px;color:#e0f2fe}
-  /* level up / pause */
-  #lvTitle,#pauseTitle{margin:0;font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;
-    font-size:clamp(34px,7vw,46px);font-weight:800;letter-spacing:.1em;line-height:1.15;
-    color:#f0f3f8;text-shadow:4px 4px 0 #0c2a4e}
-  #lvSub,.pauseSub{color:#c2d1e4;font-weight:500;margin:0;font-size:14px;letter-spacing:.05em;line-height:1.7}
-  /* レベルアップだけは、強化候補をカードとして並べる。
-     ガラス風の角丸や発光は使わず、タイトル画面と同じ単色と罫線で、
-     二重の枠線を持つ印刷物のカードのように組む */
-  #lvScr .panel{width:min(960px,100%)}
-  #cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;
-    align-items:stretch;margin-top:28px}
-  #cards[data-count="2"]{grid-template-columns:repeat(2,minmax(0,300px))}
-  #cards[data-count="1"]{grid-template-columns:minmax(0,320px)}
-  .card{cursor:pointer;width:100%;min-height:308px;text-align:center;font-family:inherit;color:#e8eef7;
+  /* ---------- level up / pause ----------
+     レベルアップは暗転の上にバナーと3枚カード。カードは
+     レアリティ色の太枠＋アイコン円＋星ピップのゲームカード */
+  #lvScr{background:rgba(2,8,24,.80)}
+  #lvScr .panel{width:min(920px,100%);background:transparent;border:none;box-shadow:none;
+    padding:8px 4px;overflow-y:auto}
+  #lvTitle,#pauseTitle{margin:0;font-family:"M PLUS Rounded 1c","Zen Kaku Gothic New",sans-serif;
+    font-weight:800;letter-spacing:.08em;line-height:1.2;color:#fff}
+  #lvTitle{align-self:center;padding:12px 42px;border-radius:18px;transform:rotate(-1.5deg);
+    font-size:clamp(32px,6.5vw,44px);
+    background:linear-gradient(180deg,#2ea3ec,#1473c4);
+    border:3px solid #083a6b;box-shadow:0 6px 0 #083a6b,inset 0 2px 0 rgba(255,255,255,.45);
+    text-shadow:0 3px 0 rgba(0,0,0,.30)}
+  #lvTitle::before{content:"★ ";color:#ffd35c}
+  #lvTitle::after{content:" ★";color:#ffd35c}
+  #pauseTitle{font-size:clamp(30px,6vw,38px);
+    text-shadow:0 3px 0 #0b3a6e,2px 0 0 #0b3a6e,-2px 0 0 #0b3a6e,0 -2px 0 #0b3a6e}
+  #lvSub,.pauseSub{color:#c7dcf5;font-weight:800;margin:0;font-size:14px;letter-spacing:.04em;line-height:1.7}
+  #lvSub{align-self:center;margin-top:18px;padding:6px 18px;border-radius:99px;
+    background:rgba(8,26,56,.92);border:2px solid #2e5b8f}
+  #cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;
+    align-items:stretch;margin-top:24px}
+  #cards[data-count="2"]{grid-template-columns:repeat(2,minmax(0,300px));justify-content:center}
+  #cards[data-count="1"]{grid-template-columns:minmax(0,320px);justify-content:center}
+  .card{cursor:pointer;width:100%;min-height:320px;text-align:center;font-family:inherit;color:#eaf6ff;
     display:flex;flex-direction:column;align-items:stretch;
-    background:#071426;border:1px solid rgba(120,160,205,.46);border-radius:0;
-    outline:1px solid rgba(120,160,205,.18);outline-offset:-7px;
-    padding:17px 19px 15px;
-    transition:background .14s,border-color .14s,transform .14s,opacity .14s;
+    background:#0b2148;border:3.5px solid #2e6db3;border-radius:20px;
+    box-shadow:0 8px 0 rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.10);
+    padding:16px 18px 15px;
+    transition:background .14s,border-color .14s,transform .14s,opacity .14s,box-shadow .14s;
     animation:cardDeal .32s ease backwards}
-  @keyframes cardDeal{from{opacity:0;transform:translateY(16px) rotate(.6deg)}to{opacity:1;transform:none}}
+  @keyframes cardDeal{from{opacity:0;transform:translateY(22px) rotate(.8deg)}to{opacity:1;transform:none}}
   @media (hover:hover){
-    .card:hover{background:#0a1d38;border-color:rgba(169,203,233,.85);transform:translateY(-5px)}
-    .card.rare:hover{background:#1b160c;border-color:#d3af6d}
+    .card:hover{background:#0e2a5c;border-color:#5db4f2;transform:translateY(-7px);
+      box-shadow:0 14px 0 rgba(0,0,0,.40),inset 0 2px 0 rgba(255,255,255,.12)}
+    .card.rare:hover{background:#2a2110;border-color:#ffd35c}
   }
-  .card:active{transform:translateY(-1px) scale(.99)}
+  .card:active{transform:translateY(-2px) scale(.99)}
   .card .cardTop{display:flex;justify-content:space-between;align-items:center;gap:10px}
-  .card .num{font-family:Orbitron,monospace;font-size:12px;font-weight:800;letter-spacing:.18em;color:#6d84a1}
-  .card .rarity{font-size:10.5px;font-weight:900;letter-spacing:.22em;color:#7f95b0;
-    border:1px solid rgba(120,160,205,.38);padding:3px 7px 2px 9px}
-  .card .ic{display:grid;place-items:center;height:72px;margin-top:14px;
-    font-size:46px;line-height:1;color:#a9cbe9}
-  .card .nm{display:block;font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;
-    font-size:22px;font-weight:800;letter-spacing:.06em;line-height:1.35;color:#f0f3f8}
-  .card .nextLv{display:block;margin-top:5px;font-size:11px;font-weight:700;letter-spacing:.18em;color:#5da9e6}
-  .card .ds{display:block;flex:1;margin-top:13px;font-size:13.5px;color:#9db3cc;line-height:1.75;font-weight:500}
+  .card .num{font-family:Orbitron,monospace;font-size:12px;font-weight:800;letter-spacing:.14em;
+    color:#8fc7ff;background:rgba(0,0,0,.32);border-radius:99px;padding:4px 11px}
+  .card .rarity{font-size:11.5px;font-weight:900;letter-spacing:.2em;color:#fff;
+    background:#1b8fe0;border:2px solid #083a6b;border-radius:99px;padding:4px 13px 3px 15px;
+    box-shadow:0 3px 0 rgba(0,0,0,.35)}
+  .card .ic{display:grid;place-items:center;width:88px;height:88px;margin:16px auto 4px;
+    border-radius:50%;background:#123a73;border:3.5px solid #3f8fd2;
+    box-shadow:inset 0 -6px 0 rgba(0,0,0,.25),0 4px 0 rgba(0,0,0,.30);
+    font-size:44px;line-height:1;color:#bfe6ff}
+  .card .nm{display:block;margin-top:12px;
+    font-family:"M PLUS Rounded 1c","Zen Kaku Gothic New",sans-serif;
+    font-size:23px;font-weight:800;letter-spacing:.04em;line-height:1.35;color:#fff;
+    text-shadow:0 2px 0 rgba(0,0,0,.35)}
+  .card .nextLv{display:block;width:fit-content;margin:8px auto 0;padding:3px 14px;border-radius:99px;
+    background:rgba(56,200,248,.16);border:1.5px solid rgba(56,200,248,.55);
+    font-size:11.5px;font-weight:900;letter-spacing:.14em;color:#7dd3fc}
+  .card .ds{display:block;flex:1;margin-top:13px;font-size:14px;color:#c7dcf5;line-height:1.75;font-weight:700}
   .card .cardFoot{display:flex;justify-content:space-between;align-items:center;gap:10px;
-    margin-top:18px;padding-top:12px;border-top:1px solid rgba(120,160,205,.28)}
-  .card .pips{font-size:9px;letter-spacing:3px;color:#5da9e6;text-align:left}
+    margin-top:16px;padding-top:12px;border-top:2.5px dashed rgba(96,165,250,.40)}
+  .card .pips{font-size:11px;letter-spacing:3px;color:#38c8f8;text-align:left}
   .card .pips:empty{display:none}
   .card .pips .off{color:rgba(120,160,205,.30)}
-  .card .count{margin-left:auto;font-size:11.5px;font-weight:700;letter-spacing:.1em;color:#7f95b0;white-space:nowrap}
-  .card.rare{background:#14110a;border-color:rgba(211,175,109,.78);outline-color:rgba(211,175,109,.28)}
-  .card.rare .nm,.card.rare .ic,.card.rare .num{color:#d3af6d}
-  .card.rare .rarity{color:#14110a;background:#d3af6d;border-color:#d3af6d}
-  .card.rare .nextLv,.card.rare .pips{color:#d3af6d}
-  .card.rare .cardFoot{border-top-color:rgba(211,175,109,.36)}
-  /* 選んだ瞬間だけ、モード選択と同じ単色で塗って強調する */
-  .card.picked{background:#1d5aa6;border-color:#e8eef7;transform:translateY(-6px)}
-  .card.rare.picked{background:#85600f}
-  .card.picked .nm,.card.picked .ic,.card.picked .num,.card.picked .ds,
-  .card.picked .nextLv,.card.picked .count,.card.picked .pips{color:#fff}
-  .card.picked .rarity{color:#fff;border-color:rgba(255,255,255,.65);background:transparent}
-  .card.picked .cardFoot{border-top-color:rgba(255,255,255,.45)}
-  .card.dim{opacity:.42}
+  .card .count{margin-left:auto;font-size:12px;font-weight:800;letter-spacing:.08em;color:#9dbede;white-space:nowrap}
+  /* 金枠（レア）カード */
+  .card.rare{background:#241b0c;border-color:#e8a91c}
+  .card.rare .nm{color:#ffd97a}
+  .card.rare .ic{background:#4a3608;border-color:#f2b63c;color:#ffd97a}
+  .card.rare .num{color:#ffd97a}
+  .card.rare .rarity{color:#4a2c00;background:linear-gradient(180deg,#ffd35c,#f0a81e);border-color:#6b4a05}
+  .card.rare .nextLv{background:rgba(242,182,60,.16);border-color:rgba(242,182,60,.6);color:#ffd97a}
+  .card.rare .pips{color:#f2b63c}
+  .card.rare .cardFoot{border-top-color:rgba(242,182,60,.45)}
+  /* 選んだ瞬間だけ大きく光って強調する */
+  .card.picked{background:linear-gradient(180deg,#2ea3ec,#1473c4);border-color:#fff;
+    transform:translateY(-8px) scale(1.04);box-shadow:0 14px 0 rgba(0,0,0,.40)}
+  .card.rare.picked{background:linear-gradient(180deg,#f0b93e,#c98a12)}
+  .card.picked .nm,.card.picked .ds,.card.picked .count{color:#fff}
+  .card.picked .ic{background:rgba(255,255,255,.22);border-color:#fff;color:#fff}
+  .card.picked .num{color:#fff}
+  .card.picked .nextLv{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.7);color:#fff}
+  .card.picked .pips{color:#fff}
+  .card.picked .cardFoot{border-top-color:rgba(255,255,255,.55)}
+  .card.dim{opacity:.40}
   @media (prefers-reduced-motion:reduce){
     .card{animation:none;transition:background .14s,border-color .14s,opacity .14s}
     .card:hover,.card:active,.card.picked{transform:none}
   }
-  .pauseBtns{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:26px}
-  /* game over / clear */
-  #goTitle,#clearTitle{margin:0;font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;
-    font-size:clamp(42px,min(9vw,11vh),64px);font-weight:800;letter-spacing:.08em;line-height:1.12;
-    color:#f0f3f8;text-shadow:5px 5px 0 #0c2a4e}
-  #goRank,#clearRank{display:flex;align-items:baseline;gap:18px;margin-top:8px}
-  #goRank small,#clearRank small{font-size:11px;color:#7fa0c2;letter-spacing:.34em;font-weight:700}
-  #rankCh,#cRankCh{font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;
-    font-size:clamp(76px,min(18vw,16vh),118px);font-weight:800;line-height:1;
-    color:#f0f3f8;text-shadow:6px 6px 0 #0c2a4e}
-  /* 数値は帳簿のように、罫線の行で見せる */
-  .results{border-top:1px solid rgba(120,160,205,.28);margin-top:20px}
-  .results>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;
-    padding:10px 2px 9px;border-bottom:1px solid rgba(120,160,205,.28)}
-  .results .k{font-size:11px;letter-spacing:.24em;color:#7f95b0;font-weight:700}
-  .results .v{font-family:Orbitron,monospace;font-size:24px;font-weight:800;color:#f0f3f8;line-height:1.15}
-  .results>div:first-child{padding:13px 2px 11px}
-  .results>div:first-child .v{font-size:36px}
-  #newBest,#cNewBest{display:none;color:#d3af6d;font-weight:900;letter-spacing:.18em;font-size:13px;margin-top:14px}
-  #newBest::before,#cNewBest::before{content:"◆";font-size:9px;margin-right:10px;vertical-align:2px}
+  .pauseBtns{display:flex;flex-direction:column;gap:12px;margin-top:22px}
+  /* ---------- game over / clear ----------
+     中央の結果ウィンドウ。ランクは金枠バッジ、数値は
+     へこんだ行（インセット）で見せる */
+  #goTitle,#clearTitle{margin:0;font-family:"M PLUS Rounded 1c","Zen Kaku Gothic New",sans-serif;
+    font-size:clamp(38px,min(9vw,10vh),54px);font-weight:800;letter-spacing:.06em;line-height:1.15;
+    color:#fff;text-shadow:0 4px 0 #0b3a6e,3px 0 0 #0b3a6e,-3px 0 0 #0b3a6e,0 -3px 0 #0b3a6e}
+  #clearTitle{color:#ffe9b0}
+  #goRank,#clearRank{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px}
+  #goRank small,#clearRank small{font-size:11px;color:#8fc7ff;letter-spacing:.4em;font-weight:800}
+  #rankCh,#cRankCh{display:grid;place-items:center;width:100px;height:100px;border-radius:50%;
+    font-family:"M PLUS Rounded 1c","Zen Kaku Gothic New",sans-serif;
+    font-size:56px;font-weight:800;line-height:1;color:#ffd97a;
+    background:#0d2c56;border:4px solid #e8a91c;
+    box-shadow:0 6px 0 rgba(0,0,0,.40),inset 0 -8px 0 rgba(0,0,0,.28),inset 0 3px 0 rgba(255,255,255,.14);
+    text-shadow:0 3px 0 rgba(0,0,0,.40)}
+  .results{margin-top:16px;display:flex;flex-direction:column;gap:7px}
+  .results>div{display:flex;justify-content:space-between;align-items:center;gap:16px;
+    padding:10px 18px;border-radius:13px;background:#081a38;border:2px solid #1d4470}
+  .results .k{font-size:12px;letter-spacing:.24em;color:#8fc7ff;font-weight:800}
+  .results .v{font-family:Orbitron,monospace;font-size:23px;font-weight:800;color:#fff;line-height:1.15}
+  .results>div:first-child{padding:13px 18px;background:#12325f;border-color:#2e6db3}
+  .results>div:first-child .v{font-size:34px;color:#7dd3fc}
+  #newBest,#cNewBest{display:none;width:fit-content;margin:16px auto 0;padding:6px 20px;border-radius:99px;
+    background:linear-gradient(180deg,#ffd35c,#f0a81e);border:2.5px solid #6b4a05;
+    box-shadow:0 4px 0 #6b4a05;color:#4a2c00;font-weight:900;letter-spacing:.16em;font-size:13.5px}
+  #newBest::before,#cNewBest::before{content:"★ ";font-size:12px}
   #vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 140px rgba(0,0,10,.75);z-index:2}
   #hurt{position:absolute;inset:0;pointer-events:none;background:radial-gradient(80% 80% at 50% 50%,transparent 55%,rgba(220,38,38,.5));opacity:0;z-index:3}
   @media (max-width:560px){
@@ -302,51 +377,52 @@
     #banner{padding-left:110px}
   }
   @media (max-width:700px){
-    .panel{width:100%;border-right:none;
-      padding:30px 22px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-    .panel .logoRule{margin:16px 0 12px}
-    #goTitle,#clearTitle{text-shadow:4px 4px 0 #0c2a4e}
-    #rankCh,#cRankCh{text-shadow:5px 5px 0 #0c2a4e}
-    .results>div{padding:8px 2px 7px}
-    .results .v{font-size:21px}
-    .results>div:first-child .v{font-size:31px}
-    .btnrow,.pauseBtns{padding-top:20px}
-    /* スマホ縦画面では横並びにせず、横長のカードを3枚縦に並べる。
-       文字を小さくせず、タップできる高さを保つための組み替え */
+    .overlay{padding:12px}
+    .panel{padding:24px 20px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    #lvScr .panel{padding:4px 2px}
+    .results>div{padding:8px 15px}
+    .results .v{font-size:20px}
+    .results>div:first-child{padding:11px 15px}
+    .results>div:first-child .v{font-size:29px}
+    #rankCh,#cRankCh{width:96px;height:96px;font-size:54px}
+    /* スマホ縦画面では横長のカードを3枚縦に並べる */
     #cards,#cards[data-count="1"],#cards[data-count="2"]{
-      grid-template-columns:minmax(0,1fr);gap:12px;margin-top:20px}
-    .card{min-height:0;text-align:left;padding:14px 16px 12px;
-      display:grid;grid-template-columns:56px minmax(0,1fr);
+      grid-template-columns:minmax(0,1fr);gap:13px;margin-top:18px}
+    .card{min-height:0;text-align:left;padding:14px 16px 13px;
+      display:grid;grid-template-columns:64px minmax(0,1fr);
       grid-template-areas:"top top" "ic nm" "ic ds" "foot foot";
       column-gap:14px;row-gap:2px}
     .card .cardTop{grid-area:top}
-    .card .ic{grid-area:ic;height:auto;margin-top:0;font-size:34px;
-      border-right:1px solid rgba(120,160,205,.28);padding-right:12px}
-    .card.rare .ic{border-right-color:rgba(211,175,109,.36)}
-    .card .nm{grid-area:nm;font-size:19px;margin-top:8px}
-    .card .nextLv{display:inline;margin:0 0 0 9px;font-size:10.5px;vertical-align:2px}
-    .card .ds{grid-area:ds;margin-top:4px;font-size:13px;line-height:1.65}
+    .card .ic{grid-area:ic;width:60px;height:60px;margin:8px 0 0;font-size:30px;border-width:3px}
+    .card .nm{grid-area:nm;font-size:20px;margin-top:10px}
+    .card .nextLv{display:inline-block;margin:0 0 0 9px;padding:2px 10px;font-size:10.5px;vertical-align:2px}
+    .card .ds{grid-area:ds;margin-top:5px;font-size:13.5px;line-height:1.65}
     .card .cardFoot{grid-area:foot;margin-top:11px;padding-top:9px}
   }
   @media (max-height:640px){
     .panel{padding-top:18px}
-    #goTitle,#clearTitle{font-size:36px}
-    #rankCh,#cRankCh{font-size:64px}
-    .results{margin-top:12px}
-    .results>div{padding:6px 2px 5px}
-    .results .v{font-size:19px}
-    .results>div:first-child .v{font-size:26px}
-    .bigbtn{min-height:50px;font-size:17px}
-    .ghostbtn{min-height:46px}
+    #goTitle,#clearTitle{font-size:34px}
+    #rankCh,#cRankCh{width:78px;height:78px;font-size:44px}
+    .results{margin-top:14px;gap:6px}
+    .results>div{padding:6px 15px}
+    .results .v{font-size:18px}
+    .results>div:first-child{padding:8px 15px}
+    .results>div:first-child .v{font-size:25px}
+    .bigbtn{min-height:52px;font-size:18px}
+    .ghostbtn{min-height:48px;font-size:16px}
+    .btnrow,.pauseBtns{margin-top:14px;gap:10px}
     .keys{display:none}
-    #cards{margin-top:16px}
+    #lvTitle{font-size:28px;padding:9px 30px}
+    #lvSub{margin-top:12px;font-size:12.5px}
+    #cards{margin-top:14px}
     .card{padding-top:13px}
     .card .ds{margin-top:8px;line-height:1.6}
     .card .cardFoot{margin-top:11px;padding-top:9px}
   }
   @media (max-height:640px) and (min-width:701px){
-    .card{min-height:238px}
-    .card .ic{height:50px;margin-top:6px;font-size:36px}
+    .card{min-height:250px}
+    .card .ic{width:62px;height:62px;margin-top:10px;font-size:32px}
+    .card .nm{font-size:20px;margin-top:8px}
   }
 </style>
 </head>
