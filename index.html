@@ -138,7 +138,7 @@
   .modeBtn.hard.sel .mk{color:#b23a24}
   .modeBtn.core.sel .mk{color:#a87408}
   .modeBtn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
-  .modeBtn:focus-visible,.startBtn:focus-visible,#titleSoundBtn:focus-visible,.guideLink:focus-visible{
+  .modeBtn:focus-visible,.startBtn:focus-visible,#titleSoundBtn:focus-visible,#resetSaveBtn:focus-visible,.guideLink:focus-visible{
     outline:3px solid #fff;outline-offset:2px}
   /* 出撃ボタン: 大きく、光沢と厚みのあるゲームボタン */
   .startBtn{width:100%;min-height:66px;cursor:pointer;
@@ -158,13 +158,16 @@
     border-color:#6b4a05;box-shadow:0 7px 0 #6b4a05,inset 0 2px 0 rgba(255,255,255,.5)}
   .startBtn.core:active{box-shadow:0 2px 0 #6b4a05,inset 0 2px 0 rgba(255,255,255,.5)}
   .soundRow{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px}
-  #titleSoundBtn,.guideLink{display:inline-block;cursor:pointer;touch-action:manipulation;
+  #titleSoundBtn,#resetSaveBtn,.guideLink{display:inline-block;cursor:pointer;touch-action:manipulation;
     padding:9px 18px;border-radius:13px;background:#10294f;border:2.5px solid #2e5b8f;
     box-shadow:0 4px 0 rgba(0,0,0,.35);
     font-family:inherit;font-size:14px;font-weight:800;letter-spacing:.1em;color:#d8ecff;
     text-decoration:none;transition:background .12s,transform .08s,box-shadow .08s}
   #titleSoundBtn:hover,.guideLink:hover{background:#173a6e;color:#fff}
-  #titleSoundBtn:active,.guideLink:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+  #resetSaveBtn{color:#fecdd3;border-color:#7f3a4d}
+  #resetSaveBtn:hover{background:#3a1622;color:#fff}
+  #resetSaveBtn:disabled{opacity:.75;cursor:default}
+  #titleSoundBtn:active,#resetSaveBtn:active,.guideLink:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
   .guideLink .ext{font-size:11px;color:#8fc7ff;margin-left:5px}
   .pauseGuideRow{margin-top:4px}
   .keyHint{font-size:11px;font-weight:700;color:#7fa8cf;letter-spacing:.06em}
@@ -333,6 +336,17 @@
     .card:hover,.card:active,.card.picked{transform:none}
   }
   .pauseBtns{display:flex;flex-direction:column;gap:12px;margin-top:22px}
+  /* ---------- セーブデータ初期化の確認 ---------- */
+  #resetScr{z-index:8;background:rgba(2,8,24,.82)}
+  #resetTitle{margin:0;font-family:"M PLUS Rounded 1c","Zen Kaku Gothic New",sans-serif;
+    font-size:clamp(28px,6vw,36px);font-weight:800;letter-spacing:.06em;line-height:1.25;color:#fff;
+    text-shadow:0 3px 0 #0b3a6e,2px 0 0 #0b3a6e,-2px 0 0 #0b3a6e,0 -2px 0 #0b3a6e}
+  .resetWarn{margin:14px 0 0;padding:11px 14px;border-radius:13px;background:rgba(80,18,32,.55);
+    border:2px solid #8c3a4d;color:#ffe4e6;font-size:13.5px;font-weight:800;line-height:1.7}
+  #resetScr .results .v{font-size:19px}
+  .dangerbtn{color:#ffe4e6;background:#4a1622;border-color:#a84a5e;
+    box-shadow:0 5px 0 #2a0a12,inset 0 2px 0 rgba(255,255,255,.10)}
+  .dangerbtn:hover{background:#641c2c;color:#fff}
   /* ---------- game over / clear ----------
      中央の結果ウィンドウ。ランクは金枠バッジ、数値は
      へこんだ行（インセット）で見せる */
@@ -487,6 +501,7 @@
         <div class="soundRow">
           <button id="titleSoundBtn" aria-label="音のオンオフ">音　ON</button>
           <a class="guideLink" href="https://muse.ai/s/gong-lue-saito-fy7fvn5wxje1/R9wK_s4EqeIKl2esq07fCu4Z0SxigoDwCNctduGecBo" target="_blank" rel="noopener">攻略サイト<span class="ext" aria-hidden="true">↗</span></a>
+          <button id="resetSaveBtn" aria-haspopup="dialog">セーブデータ初期化</button>
           <span class="keyHint">↑↓ 選択　Enter 出撃</span>
         </div>
         <div class="titleFoot">ドラッグ／WASDで移動　SPACE／右下ボタンでダッシュ<br>攻撃は自動。青い結晶を集めて強化を選ぶ</div>
@@ -562,6 +577,21 @@
         <button class="ghostbtn" id="clearRetryBtn">もう一度出撃</button>
       </div>
       <div class="keys" id="clearKeys">光核は、影の群れを退けきった</div>
+    </div>
+  </div>
+
+  <!-- セーブデータ初期化の確認 -->
+  <div class="overlay" id="resetScr" hidden role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <div class="panel">
+      <p id="resetTitle">セーブデータを<br>初期化しますか？</p>
+      <div class="logoRule"><span class="dia" aria-hidden="true"></span></div>
+      <p class="pauseSub">次の記録と設定を消して、初期状態に戻します</p>
+      <div class="results" id="resetList"></div>
+      <p class="resetWarn">消した記録は元に戻せません。<br>よければ「初期化する」を押してください。</p>
+      <div class="btnrow">
+        <button class="bigbtn" id="resetCancelBtn">やめておく</button>
+        <button class="ghostbtn dangerbtn" id="resetConfirmBtn">初期化する</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1237,6 +1267,35 @@ var MODES={
 };
 var selectedMode="normal";
 var G=null,bestByMode={normal:0,hard:0,hardcore:0};
+/* ---------- セーブデータ ----------
+   保持するもの: モード別ベストスコア、音のON/OFF、選択中モード。
+   1つのキーにまとめて保存し、初期化ではキーごと消して初期状態に戻す。
+   localStorageが使えない環境でも、ゲーム自体はそのまま遊べる。 */
+var SAVE_KEY="tama-survivor-save-v1";
+function cleanBest(v){v=Math.floor(Number(v));return isFinite(v)&&v>0?v:0}
+function loadSaveData(){
+  try{
+    var raw=window.localStorage.getItem(SAVE_KEY);
+    if(!raw)return;
+    var d=JSON.parse(raw);
+    if(!d||typeof d!=="object")return;
+    if(d.best&&typeof d.best==="object"){
+      bestByMode.normal=cleanBest(d.best.normal);
+      bestByMode.hard=cleanBest(d.best.hard);
+      bestByMode.hardcore=cleanBest(d.best.hardcore);
+    }
+    if(typeof d.soundOn==="boolean")soundOn=d.soundOn;
+    if(MODES[d.selectedMode])selectedMode=d.selectedMode;
+  }catch(e){/* 保存が読めなくても初期状態で始める */}
+}
+function persistSaveData(){
+  try{
+    window.localStorage.setItem(SAVE_KEY,JSON.stringify({
+      v:1,best:bestByMode,soundOn:soundOn,selectedMode:selectedMode
+    }));
+  }catch(e){/* 保存できない環境では今回のプレイ内だけ保持する */}
+}
+loadSaveData();
 function xpNeedFor(lv){
   /* 99到達が現実的な目標になるよう、必要経験値の伸びに上限を置く
      (序盤の手触りは従来どおり、終盤は一定ペースでレベルが上がる) */
@@ -1585,7 +1644,7 @@ function startGame(){
   SFX.start();syncBgm();
   joy=null;keys={};choosingUpgrade=false;updateErrors=0;
   el.startScr.hidden=true;el.goScr.hidden=true;el.clearScr.hidden=true;
-  el.lvScr.hidden=true;el.pauseScr.hidden=true;
+  el.lvScr.hidden=true;el.pauseScr.hidden=true;$("resetScr").hidden=true;
   el.hud.classList.add("on");el.dashBtn.classList.add("on");
   el.modeBadge.textContent=G.cfg.core?"HARDCORE ― HP 1":G.cfg.label+" MODE";
   el.modeBadge.classList.toggle("hard",G.mode==="hard");
@@ -1605,7 +1664,7 @@ function retrySameMode(){
 }
 function toTitle(){
   G=null;joy=null;keys={};choosingUpgrade=false;
-  el.pauseScr.hidden=true;el.goScr.hidden=true;el.clearScr.hidden=true;el.lvScr.hidden=true;
+  el.pauseScr.hidden=true;el.goScr.hidden=true;el.clearScr.hidden=true;el.lvScr.hidden=true;$("resetScr").hidden=true;
   el.hud.classList.remove("on");el.dashBtn.classList.remove("on");
   el.startScr.hidden=false;
   selectMode(selectedMode);syncBgm();
@@ -1654,7 +1713,7 @@ function gameOver(){
   SFX.boom(true,"boss");SFX.over();syncBgm();G.shake=22;
   burst(G.p.x,G.p.y,"#7dd3fc",110,480,1.3,5);burst(G.p.x,G.p.y,"#ffffff",50,300,1,3);
   G.isBest=G.score>bestByMode[G.mode];
-  if(G.isBest)bestByMode[G.mode]=G.score;
+  if(G.isBest){bestByMode[G.mode]=G.score;persistSaveData();}
   setTimeout(showGameOver,1150);
 }
 function showClear(){
@@ -1669,7 +1728,7 @@ function gameClear(){
   el.lvScr.hidden=true;el.pauseScr.hidden=true;
   G.score+=G.cfg.clearBonus;
   G.isBest=G.score>bestByMode[G.mode];
-  if(G.isBest)bestByMode[G.mode]=G.score;
+  if(G.isBest){bestByMode[G.mode]=G.score;persistSaveData();}
   banner("LEVEL 99","カンスト達成 ― GAME CLEAR");
   burst(G.p.x,G.p.y,"#fde68a",90,440,1.2,5);
   burst(G.p.x,G.p.y,"#7dd3fc",70,360,1.1,4);
@@ -1687,9 +1746,9 @@ function togglePause(force){
   }
 }
 $("startBtn").addEventListener("click",startGame);
-$("modeNormal").addEventListener("click",function(){audio();selectMode("normal");SFX.ui();});
-$("modeHard").addEventListener("click",function(){audio();selectMode("hard");SFX.uiLow();tone(587,440,.22,"triangle",.07,.05,{echo:.25});});
-$("modeCore").addEventListener("click",function(){audio();selectMode("hardcore");SFX.warn();tone(196,98,.4,"sawtooth",.09,.05,{filter:900});});
+$("modeNormal").addEventListener("click",function(){audio();selectMode("normal");persistSaveData();SFX.ui();});
+$("modeHard").addEventListener("click",function(){audio();selectMode("hard");persistSaveData();SFX.uiLow();tone(587,440,.22,"triangle",.07,.05,{echo:.25});});
+$("modeCore").addEventListener("click",function(){audio();selectMode("hardcore");persistSaveData();SFX.warn();tone(196,98,.4,"sawtooth",.09,.05,{filter:900});});
 $("retryBtn").addEventListener("click",retrySameMode);
 $("clearRetryBtn").addEventListener("click",retrySameMode);
 $("goTitleBtn").addEventListener("click",toTitle);
@@ -1703,20 +1762,62 @@ function updateSoundButtons(){
   if(tb){tb.textContent=soundOn?"音　ON":"音　OFF";tb.style.opacity=soundOn?1:.55;}
 }
 function toggleSound(){
-  soundOn=!soundOn;updateSoundButtons();
+  soundOn=!soundOn;updateSoundButtons();persistSaveData();
   if(soundOn){audio();syncBgm();SFX.pick();}
   else syncBgm(); /* BGMを止め、効果音も鳴らさない */
 }
 $("soundBtn").addEventListener("click",toggleSound);
 $("titleSoundBtn").addEventListener("click",toggleSound);
 updateSoundButtons();
+/* セーブデータ初期化: 誤操作防止に、消える内容を見せて確認を挟む */
+var resetDoneTimer=null;
+function openResetDialog(){
+  var rows=[
+    ["ノーマル BEST",bestByMode.normal>0?bestByMode.normal.toLocaleString():"記録なし"],
+    ["ハード BEST",bestByMode.hard>0?bestByMode.hard.toLocaleString():"記録なし"],
+    ["ハードコア BEST",bestByMode.hardcore>0?bestByMode.hardcore.toLocaleString():"記録なし"],
+    ["音の設定",soundOn?"ON":"OFF"],
+    ["選択中モード",MODES[selectedMode].jp]
+  ];
+  $("resetList").innerHTML=rows.map(function(r){
+    return '<div><div class="k">'+r[0]+'</div><div class="v">'+r[1]+'</div></div>';
+  }).join("");
+  $("resetScr").hidden=false;
+  $("resetCancelBtn").focus();
+}
+function closeResetDialog(){
+  $("resetScr").hidden=true;
+  $("resetSaveBtn").focus();
+}
+function resetSaveData(){
+  try{window.localStorage.removeItem(SAVE_KEY);}catch(e){}
+  bestByMode={normal:0,hard:0,hardcore:0};
+  soundOn=true;selectedMode="normal";
+  selectMode(selectedMode);updateSoundButtons();syncBgm();
+  $("resetScr").hidden=true;
+  var btn=$("resetSaveBtn");
+  btn.textContent="初期化しました";btn.disabled=true;
+  if(resetDoneTimer)clearTimeout(resetDoneTimer);
+  resetDoneTimer=setTimeout(function(){
+    btn.textContent="セーブデータ初期化";btn.disabled=false;
+  },2600);
+  btn.focus();
+}
+$("resetSaveBtn").addEventListener("click",function(){audio();SFX.uiLow();openResetDialog();});
+$("resetCancelBtn").addEventListener("click",function(){SFX.ui();closeResetDialog();});
+$("resetConfirmBtn").addEventListener("click",function(){audio();resetSaveData();SFX.pick();});
 selectMode(selectedMode);
 
 /* ---------- input ---------- */
 document.addEventListener("pointerdown",function(){audio();},{passive:true});
 window.addEventListener("keydown",function(e){
   audio();
-  var k=e.key.toLowerCase();keys[k]=true;
+  var k=e.key.toLowerCase();
+  if(!$("resetScr").hidden){
+    if(k==="escape")closeResetDialog();
+    return;
+  }
+  keys[k]=true;
   if([" ","arrowup","arrowdown","arrowleft","arrowright"].indexOf(k)>=0)e.preventDefault();
   if(k===" "||k==="shift")tryDash();
   if(k==="p"||k==="escape")togglePause();
@@ -1726,7 +1827,7 @@ window.addEventListener("keydown",function(e){
   if(!G&&(k==="arrowdown"||k==="arrowup")){
     var order=["normal","hard","hardcore"],idx=order.indexOf(selectedMode);
     idx=(idx+(k==="arrowdown"?1:order.length-1))%order.length;
-    selectMode(order[idx]);SFX.ui();
+    selectMode(order[idx]);persistSaveData();SFX.ui();
   }
   var onLink=e.target&&e.target.closest&&e.target.closest("a");
   if(k==="enter"&&!onLink&&!G)startGame();
