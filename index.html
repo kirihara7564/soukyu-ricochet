@@ -463,7 +463,7 @@
     <div id="modeBadge">NORMAL</div>
     <div id="combo"><div class="n" id="comboN">0</div><div class="m" id="comboM">COMBO ×1.0</div><div id="comboBar"><div id="comboFill"></div></div></div>
     <div id="banner"><div class="big" id="bannerBig"></div><div class="sub" id="bannerSub"></div></div>
-    <div id="hint">WASD / 矢印キー / ドラッグで移動（結界内）<br>SPACE でダッシュ（無敵）・左上がミニマップ</div>
+    <div id="hint">PC: マウスで矢印の向きを操作して移動（タマに近づけると停止）<br>スマホ: ドラッグで移動　SPACE／右下ボタンでダッシュ（無敵）</div>
     <button id="dashBtn"><span><small>DASH</small>突進</span></button>
   </div>
 
@@ -504,7 +504,7 @@
           <button id="resetSaveBtn" aria-haspopup="dialog">セーブデータ初期化</button>
           <span class="keyHint">↑↓ 選択　Enter 出撃</span>
         </div>
-        <div class="titleFoot">ドラッグ／WASDで移動　SPACE／右下ボタンでダッシュ<br>攻撃は自動。青い結晶を集めて強化を選ぶ</div>
+        <div class="titleFoot">PCはマウスで矢印の向きを操作（WASDも可）／スマホはドラッグで移動<br>SPACE／右下ボタンでダッシュ　攻撃は自動。青い結晶を集めて強化を選ぶ</div>
       </div>
     </div>
   </div>
@@ -1307,6 +1307,9 @@ function rankFor(score,mode){
   return score>=26000*m?"S":score>=15000*m?"A":score>=8000*m?"B":score>=3500*m?"C":"D";
 }
 var keys={},joy=null;
+/* PC用マウスステアリング: マウス位置が進行方向を示し、矢印に沿って進む。
+   プレイ中にマウスを動かして初めて有効化し、タッチ／キーボード操作は従来どおり優先する */
+var mouseSteer={x:0,y:0,on:false};
 var ENEMY_CAP=150,ENEMY_HARD=185,GEM_CAP=130,EBULLET_CAP=240,BULLET_CAP=240;
 
 var UPGRADES=[
@@ -1642,7 +1645,7 @@ function selectMode(mode){
 function startGame(){
   audio();G=newGame(selectedMode);
   SFX.start();syncBgm();
-  joy=null;keys={};choosingUpgrade=false;updateErrors=0;
+  joy=null;keys={};mouseSteer.on=false;choosingUpgrade=false;updateErrors=0;
   el.startScr.hidden=true;el.goScr.hidden=true;el.clearScr.hidden=true;
   el.lvScr.hidden=true;el.pauseScr.hidden=true;$("resetScr").hidden=true;
   el.hud.classList.add("on");el.dashBtn.classList.add("on");
@@ -1663,7 +1666,7 @@ function retrySameMode(){
   startGame();
 }
 function toTitle(){
-  G=null;joy=null;keys={};choosingUpgrade=false;
+  G=null;joy=null;keys={};mouseSteer.on=false;choosingUpgrade=false;
   el.pauseScr.hidden=true;el.goScr.hidden=true;el.clearScr.hidden=true;el.lvScr.hidden=true;$("resetScr").hidden=true;
   el.hud.classList.remove("on");el.dashBtn.classList.remove("on");
   el.startScr.hidden=false;
@@ -1836,7 +1839,7 @@ window.addEventListener("keydown",function(e){
 });
 window.addEventListener("keyup",function(e){keys[e.key.toLowerCase()]=false});
 document.addEventListener("visibilitychange",function(){
-  joy=null;keys={};
+  joy=null;keys={};mouseSteer.on=false;
   if(document.hidden){
     if(G&&G.state==="play")togglePause(true);
     if(AC&&AC.suspend){var sp=AC.suspend();if(sp&&sp.catch)sp.catch(function(){});}
@@ -1845,7 +1848,8 @@ document.addEventListener("visibilitychange",function(){
     if(AC&&soundOn)audio();
   }
 });
-window.addEventListener("blur",function(){joy=null;keys={};});
+window.addEventListener("blur",function(){joy=null;keys={};mouseSteer.on=false;});
+document.addEventListener("mouseleave",function(){mouseSteer.on=false;});
 window.addEventListener("pageshow",function(){resetFrameClock();});
 document.addEventListener("contextmenu",function(e){e.preventDefault();});
 function tryDash(){
@@ -1861,11 +1865,23 @@ el.dashBtn.addEventListener("pointerdown",function(e){
 });
 cv.addEventListener("pointerdown",function(e){
   audio();
+  if(e.pointerType==="mouse"){ /* PCはドラッグではなくマウス位置で向きを操作する */
+    if(G&&G.state==="play"&&isFinite(e.clientX)&&isFinite(e.clientY)){
+      mouseSteer.x=e.clientX;mouseSteer.y=e.clientY;mouseSteer.on=true;
+    }
+    return;
+  }
   if(!G||G.state!=="play"||joy)return; /* 2本目の指でジョイスティックを奪わない */
   joy={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY};
   try{cv.setPointerCapture(e.pointerId);}catch(err){}
 });
 cv.addEventListener("pointermove",function(e){
+  if(e.pointerType==="mouse"){
+    if(G&&G.state==="play"&&isFinite(e.clientX)&&isFinite(e.clientY)){
+      mouseSteer.x=e.clientX;mouseSteer.y=e.clientY;mouseSteer.on=true;
+    }
+    return;
+  }
   if(joy&&e.pointerId===joy.id&&isFinite(e.clientX)&&isFinite(e.clientY)){
     joy.x=e.clientX;joy.y=e.clientY;
   }
@@ -1875,6 +1891,22 @@ cv.addEventListener("pointerup",endJoy);cv.addEventListener("pointercancel",endJ
 window.addEventListener("pointerup",endJoy);
 window.addEventListener("pointercancel",endJoy);
 cv.addEventListener("dblclick",function(){tryDash()});
+function playerScreenPos(){
+  var p=G.p;
+  var camX=W>=MAP_W?(MAP_W-W)/2:clamp(p.x-W/2,0,MAP_W-W);
+  var camY=H>=MAP_H?(MAP_H-H)/2:clamp(p.y-H/2,0,MAP_H-H);
+  return{x:p.x-camX,y:p.y-camY};
+}
+function mouseSteerVec(){
+  if(!mouseSteer.on||!G||G.state!=="play")return null;
+  var sp=playerScreenPos();
+  var dx=mouseSteer.x-sp.x,dy=mouseSteer.y-sp.y;
+  var d=Math.sqrt(dx*dx+dy*dy);
+  if(!isFinite(d))return null;
+  /* タマの近く（28px以内）では停止し、離れるほど速く進む */
+  var m=clamp((d-28)/90,0,1);
+  return{x:d?dx/d*m:0,y:d?dy/d*m:0,dist:d,angle:Math.atan2(dy,dx),sx:sp.x,sy:sp.y};
+}
 function moveVec(){
   var x=0,y=0;
   if(keys["a"]||keys["arrowleft"])x-=1;
@@ -1886,6 +1918,8 @@ function moveVec(){
     var dx=joy.x-joy.sx,dy=joy.y-joy.sy,d=Math.sqrt(dx*dx+dy*dy);
     if(d>9){var m=Math.min(1,d/58);return{x:dx/d*m,y:dy/d*m}}
   }
+  var ms=mouseSteerVec();
+  if(ms&&(ms.x||ms.y))return{x:ms.x,y:ms.y};
   return{x:0,y:0};
 }
 
@@ -2651,6 +2685,32 @@ function draw(){
   ctx.restore();
 
   drawMinimap(camX,camY,tNow);
+
+  /* PC用マウスステアリングの矢印: タマからマウスの向きへ伸び、その向きへ進む。
+     キーボード／タッチで操作中は出さず、どちらで動いているか分かるようにする */
+  if(G.state==="play"&&!joy&&!(keys["a"]||keys["d"]||keys["w"]||keys["s"]||
+     keys["arrowleft"]||keys["arrowright"]||keys["arrowup"]||keys["arrowdown"])){
+    var ms=mouseSteerVec();
+    if(ms&&ms.dist>28){
+      var aLen=clamp(46+(ms.dist-28)*.35,46,112);
+      var ax0=ms.sx+Math.cos(ms.angle)*30,ay0=ms.sy+Math.sin(ms.angle)*30;
+      var ax1=ms.sx+Math.cos(ms.angle)*aLen,ay1=ms.sy+Math.sin(ms.angle)*aLen;
+      ctx.save();
+      ctx.lineCap="round";ctx.lineJoin="round";
+      ctx.strokeStyle="rgba(2,20,48,.55)";ctx.lineWidth=9;
+      ctx.beginPath();ctx.moveTo(ax0,ay0);ctx.lineTo(ax1,ay1);ctx.stroke();
+      ctx.strokeStyle="rgba(125,211,252,.92)";ctx.lineWidth=4.5;
+      ctx.beginPath();ctx.moveTo(ax0,ay0);ctx.lineTo(ax1,ay1);ctx.stroke();
+      var hx=ax1+Math.cos(ms.angle)*16,hy=ay1+Math.sin(ms.angle)*16;
+      var lx=ax1+Math.cos(ms.angle+2.55)*17,ly=ay1+Math.sin(ms.angle+2.55)*17;
+      var rx=ax1+Math.cos(ms.angle-2.55)*17,ry=ay1+Math.sin(ms.angle-2.55)*17;
+      ctx.fillStyle="rgba(186,230,253,.95)";
+      ctx.strokeStyle="rgba(2,20,48,.55)";ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(lx,ly);ctx.lineTo(rx,ry);ctx.closePath();
+      ctx.fill();ctx.stroke();
+      ctx.restore();
+    }
+  }
 
   /* joystick */
   if(joy){
